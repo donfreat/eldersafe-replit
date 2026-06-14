@@ -313,14 +313,18 @@ function InfoPopup({ text }: { text: string }) {
         top: "calc(100% + 8px)",
         left: 0,
         right: 0,
-        backgroundColor: "#1a1a2e",
-        color: "#ffffff",
+        backgroundColor: "#ffffff",
+        color: "#2c2c3e",
         borderRadius: "8px",
-        padding: "12px 14px",
+        padding: "12px 14px 12px 16px",
         fontSize: "13px",
-        lineHeight: 1.55,
+        lineHeight: 1.6,
         zIndex: 10,
-        boxShadow: "0 4px 16px rgba(0,0,0,0.18)",
+        boxShadow: "0 6px 24px rgba(0,0,0,0.12)",
+        borderLeft: "3px solid #c0392b",
+        border: "1px solid #e8eaed",
+        borderLeftWidth: "3px",
+        borderLeftColor: "#c0392b",
       }}
     >
       <div
@@ -330,9 +334,11 @@ function InfoPopup({ text }: { text: string }) {
           right: "18px",
           width: "12px",
           height: "12px",
-          backgroundColor: "#1a1a2e",
+          backgroundColor: "#ffffff",
           transform: "rotate(45deg)",
           borderRadius: "2px 0 0 0",
+          borderTop: "1px solid #e8eaed",
+          borderLeft: "1px solid #e8eaed",
         }}
       />
       {text}
