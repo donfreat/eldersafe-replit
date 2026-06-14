@@ -16,6 +16,24 @@ const translations = {
       "Dit Ældresagen medlemsnummer finder du på dit medlemskort eller i din velkomstmail fra Ældresagen.",
     contactInfo:
       "Indtast den e-mailadresse eller det mobilnummer, du har registreret hos Ældresagen, så vi kan sende dig et link.",
+    errorBothRequired: "Udfyld venligst begge felter.",
+    errorMemberRequired: "Indtast dit medlemsnummer.",
+    errorContactRequired: "Indtast din e-mail eller dit mobilnummer.",
+    submitting: "Sender...",
+    // Status screens
+    newTitle: "Tak for din registrering",
+    newBody:
+      "Din anmodning er sendt til validering. Forvent svar inden for 72 timer. Vi kontakter dig, når din anmodning er behandlet.",
+    pendingTitle: "Anmodning under behandling",
+    pendingBody:
+      "Din anmodning afventer stadig godkendelse. Vi kontakter dig, når den er behandlet — forvent op til 72 timer.",
+    approvedTitle: "Velkommen tilbage!",
+    approvedBody: "Dit medlemskab er bekræftet. Du er nu videresendt til næste fase.",
+    deniedTitle: "Anmodning afvist",
+    deniedBody:
+      "Din anmodning er desværre ikke blevet godkendt. Kontakt os for yderligere information.",
+    backButton: "Prøv igen",
+    errorGeneric: "Noget gik galt. Prøv igen.",
   },
   EN: {
     heading: "Your digital\nmembership number",
@@ -31,24 +49,41 @@ const translations = {
       "Your Ældresagen membership number can be found on your membership card or in your welcome email from Ældresagen.",
     contactInfo:
       "Enter the email address or mobile number registered with Ældresagen so we can send you a link.",
+    errorBothRequired: "Please fill in both fields.",
+    errorMemberRequired: "Please enter your membership number.",
+    errorContactRequired: "Please enter your email or mobile number.",
+    submitting: "Sending...",
+    newTitle: "Thank you for registering",
+    newBody:
+      "Your request has been sent for validation. Please allow up to 72 hours for a response. We will contact you once your request has been reviewed.",
+    pendingTitle: "Request under review",
+    pendingBody:
+      "Your request is still awaiting approval. We will contact you once it has been reviewed — please allow up to 72 hours.",
+    approvedTitle: "Welcome back!",
+    approvedBody: "Your membership has been confirmed. You are now being directed to the next phase.",
+    deniedTitle: "Request denied",
+    deniedBody:
+      "Unfortunately your request has not been approved. Please contact us for more information.",
+    backButton: "Try again",
+    errorGeneric: "Something went wrong. Please try again.",
   },
 };
 
 type Lang = "DK" | "EN";
 type Popup = "member" | "contact" | null;
+type SubmitStatus = "idle" | "submitting" | "new" | "pending" | "approved" | "denied" | "error";
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("DK");
   const [memberId, setMemberId] = useState("");
   const [contact, setContact] = useState("");
   const [openPopup, setOpenPopup] = useState<Popup>(null);
+  const [memberError, setMemberError] = useState("");
+  const [contactError, setContactError] = useState("");
+  const [status, setStatus] = useState<SubmitStatus>("idle");
   const popupRef = useRef<HTMLDivElement>(null);
 
   const t = translations[lang];
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-  };
 
   const togglePopup = (id: Popup) => {
     setOpenPopup((prev) => (prev === id ? null : id));
@@ -65,27 +100,60 @@ export default function App() {
     return () => document.removeEventListener("mousedown", handler);
   }, [openPopup]);
 
+  const validate = () => {
+    let valid = true;
+    if (!memberId.trim()) {
+      setMemberError(t.errorMemberRequired);
+      valid = false;
+    } else {
+      setMemberError("");
+    }
+    if (!contact.trim()) {
+      setContactError(t.errorContactRequired);
+      valid = false;
+    } else {
+      setContactError("");
+    }
+    return valid;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+    setStatus("submitting");
+    try {
+      const res = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ membershipNumber: memberId.trim(), contact: contact.trim(), lang }),
+      });
+      const data = (await res.json()) as { status?: string; error?: string };
+      if (!res.ok) {
+        setStatus("error");
+        return;
+      }
+      setStatus((data.status as SubmitStatus) ?? "error");
+    } catch {
+      setStatus("error");
+    }
+  };
+
+  const reset = () => {
+    setStatus("idle");
+    setMemberId("");
+    setContact("");
+    setMemberError("");
+    setContactError("");
+  };
+
+  if (status !== "idle" && status !== "submitting") {
+    return <StatusScreen status={status} lang={lang} onBack={reset} />;
+  }
+
   return (
-    <div
-      style={{
-        minHeight: "100dvh",
-        display: "flex",
-        flexDirection: "column",
-        backgroundColor: "#ffffff",
-        maxWidth: "390px",
-        margin: "0 auto",
-        position: "relative",
-      }}
-    >
+    <div style={outerStyle}>
       {/* Language Toggle */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          padding: "16px 20px 12px",
-          gap: "2px",
-        }}
-      >
+      <div style={{ display: "flex", justifyContent: "flex-end", padding: "16px 20px 12px", gap: "2px" }}>
         {(["DK", "EN"] as Lang[]).map((l) => (
           <button
             key={l}
@@ -108,166 +176,138 @@ export default function App() {
       </div>
 
       {/* Main Content */}
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          padding: "40px 24px 24px",
-        }}
-      >
-        {/* Logo */}
-        <img
-          src={elderSafeLogo}
-          alt="ElderSafe"
-          style={{
-            width: "180px",
-            height: "auto",
-            marginBottom: "44px",
-            objectFit: "contain",
-          }}
-        />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "40px 24px 24px" }}>
+        <img src={elderSafeLogo} alt="ElderSafe" style={{ width: "180px", height: "auto", marginBottom: "44px", objectFit: "contain" }} />
 
-        {/* Heading */}
-        <h1
-          style={{
-            fontSize: "32px",
-            fontWeight: 800,
-            color: "#1a1a2e",
-            textAlign: "center",
-            lineHeight: 1.25,
-            marginBottom: "44px",
-            whiteSpace: "pre-line",
-          }}
-        >
+        <h1 style={{ fontSize: "32px", fontWeight: 800, color: "#1a1a2e", textAlign: "center", lineHeight: 1.25, marginBottom: "44px", whiteSpace: "pre-line" }}>
           {t.heading}
         </h1>
 
         {/* Form Card */}
-        <div
-          ref={popupRef}
-          style={{
-            width: "100%",
-            backgroundColor: "#f0f2f5",
-            borderRadius: "16px",
-            padding: "24px 20px",
-          }}
-        >
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        <div ref={popupRef} style={{ width: "100%", backgroundColor: "#f0f2f5", borderRadius: "16px", padding: "24px 20px" }}>
+          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }} noValidate>
 
-            {/* Member ID field */}
+            {/* Membership number */}
             <div style={{ position: "relative" }}>
               <input
                 type="text"
                 placeholder={t.memberPlaceholder}
                 value={memberId}
-                onChange={(e) => setMemberId(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "14px 40px 14px 16px",
-                  fontSize: "15px",
-                  border: "1.5px solid #e0e3e8",
-                  borderRadius: "8px",
-                  backgroundColor: "#ffffff",
-                  color: "#1a1a2e",
-                  outline: "none",
-                  transition: "border-color 0.2s",
-                  boxSizing: "border-box",
-                }}
-                onFocus={(e) => (e.target.style.borderColor = "#c0392b")}
-                onBlur={(e) => (e.target.style.borderColor = "#e0e3e8")}
+                onChange={(e) => { setMemberId(e.target.value); if (memberError) setMemberError(""); }}
+                style={inputStyle(!!memberError)}
+                onFocus={(e) => (e.target.style.borderColor = memberError ? "#c0392b" : "#1a1a2e")}
+                onBlur={(e) => (e.target.style.borderColor = memberError ? "#c0392b" : "#e0e3e8")}
               />
-              <InfoButton
-                active={openPopup === "member"}
-                onClick={() => togglePopup("member")}
-              />
-              {openPopup === "member" && (
-                <InfoPopup text={t.memberInfo} />
-              )}
+              <InfoButton active={openPopup === "member"} onClick={() => togglePopup("member")} />
+              {openPopup === "member" && <InfoPopup text={t.memberInfo} />}
+              {memberError && <ErrorMsg text={memberError} />}
             </div>
 
-            {/* Contact field */}
+            {/* Contact */}
             <div style={{ position: "relative" }}>
               <input
                 type="text"
                 placeholder={t.contactPlaceholder}
                 value={contact}
-                onChange={(e) => setContact(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "14px 40px 14px 16px",
-                  fontSize: "15px",
-                  border: "1.5px solid #e0e3e8",
-                  borderRadius: "8px",
-                  backgroundColor: "#ffffff",
-                  color: "#1a1a2e",
-                  outline: "none",
-                  transition: "border-color 0.2s",
-                  boxSizing: "border-box",
-                }}
-                onFocus={(e) => (e.target.style.borderColor = "#c0392b")}
-                onBlur={(e) => (e.target.style.borderColor = "#e0e3e8")}
+                onChange={(e) => { setContact(e.target.value); if (contactError) setContactError(""); }}
+                style={inputStyle(!!contactError)}
+                onFocus={(e) => (e.target.style.borderColor = contactError ? "#c0392b" : "#1a1a2e")}
+                onBlur={(e) => (e.target.style.borderColor = contactError ? "#c0392b" : "#e0e3e8")}
               />
-              <InfoButton
-                active={openPopup === "contact"}
-                onClick={() => togglePopup("contact")}
-              />
-              {openPopup === "contact" && (
-                <InfoPopup text={t.contactInfo} />
-              )}
+              <InfoButton active={openPopup === "contact"} onClick={() => togglePopup("contact")} />
+              {openPopup === "contact" && <InfoPopup text={t.contactInfo} />}
+              {contactError && <ErrorMsg text={contactError} />}
             </div>
 
             <button
               type="submit"
+              disabled={status === "submitting"}
               style={{
                 width: "100%",
                 padding: "16px",
                 fontSize: "16px",
+                fontWeight: 700,
+                backgroundColor: status === "submitting" ? "#3d3d5e" : "#1a1a2e",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "8px",
+                cursor: status === "submitting" ? "not-allowed" : "pointer",
+                marginTop: "4px",
+                transition: "background-color 0.2s",
+              }}
+            >
+              {status === "submitting" ? t.submitting : t.buttonText}
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <Footer t={t} />
+    </div>
+  );
+}
+
+function StatusScreen({ status, lang, onBack }: { status: SubmitStatus; lang: Lang; onBack: () => void }) {
+  const t = translations[lang];
+  const config: Record<string, { icon: string; title: string; body: string; color: string }> = {
+    new: { icon: "📬", title: t.newTitle, body: t.newBody, color: "#1a7a4a" },
+    pending: { icon: "⏳", title: t.pendingTitle, body: t.pendingBody, color: "#d4820a" },
+    approved: { icon: "✓", title: t.approvedTitle, body: t.approvedBody, color: "#1a7a4a" },
+    denied: { icon: "✗", title: t.deniedTitle, body: t.deniedBody, color: "#c0392b" },
+    error: { icon: "!", title: "Error", body: t.errorGeneric, color: "#c0392b" },
+  };
+  const c = config[status] ?? config.error;
+
+  return (
+    <div style={outerStyle}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px" }}>
+        <img src={elderSafeLogo} alt="ElderSafe" style={{ width: "140px", height: "auto", marginBottom: "40px", objectFit: "contain" }} />
+
+        <div style={{ width: "100%", backgroundColor: "#f0f2f5", borderRadius: "16px", padding: "32px 24px", textAlign: "center" }}>
+          <div style={{ fontSize: "40px", marginBottom: "16px" }}>{c.icon}</div>
+          <h2 style={{ fontSize: "22px", fontWeight: 800, color: "#1a1a2e", marginBottom: "16px" }}>{c.title}</h2>
+          <p style={{ fontSize: "15px", color: "#444", lineHeight: 1.65, marginBottom: "28px" }}>{c.body}</p>
+          {(status === "error" || status === "denied" || status === "new" || status === "pending") && (
+            <button
+              onClick={onBack}
+              style={{
+                padding: "12px 28px",
+                fontSize: "15px",
                 fontWeight: 700,
                 backgroundColor: "#1a1a2e",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "8px",
                 cursor: "pointer",
-                marginTop: "4px",
-                transition: "background-color 0.2s",
               }}
-              onMouseEnter={(e) => ((e.target as HTMLButtonElement).style.backgroundColor = "#2d2d4e")}
-              onMouseLeave={(e) => ((e.target as HTMLButtonElement).style.backgroundColor = "#1a1a2e")}
             >
-              {t.buttonText}
+              {t.backButton}
             </button>
-          </form>
+          )}
         </div>
       </div>
-
-      {/* Footer */}
-      <footer
-        style={{
-          padding: "20px 24px 28px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexWrap: "wrap",
-          gap: "6px 12px",
-          fontSize: "13px",
-          color: "#555",
-        }}
-      >
-        <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-          <BookIcon />
-          <span>{t.knowledge}</span>
-        </span>
-        <span>{t.faq}</span>
-        <span>{t.policy}</span>
-        <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-          <ChatIcon />
-          <span>{t.chat}</span>
-        </span>
-        <span style={{ color: "#888", marginLeft: "8px" }}>{t.copyright}</span>
-      </footer>
     </div>
+  );
+}
+
+function inputStyle(hasError: boolean): React.CSSProperties {
+  return {
+    width: "100%",
+    padding: "14px 40px 14px 16px",
+    fontSize: "15px",
+    border: `1.5px solid ${hasError ? "#c0392b" : "#e0e3e8"}`,
+    borderRadius: "8px",
+    backgroundColor: "#ffffff",
+    color: "#1a1a2e",
+    outline: "none",
+    transition: "border-color 0.2s",
+    boxSizing: "border-box",
+  };
+}
+
+function ErrorMsg({ text }: { text: string }) {
+  return (
+    <p style={{ margin: "4px 0 0 4px", fontSize: "12px", color: "#c0392b", fontWeight: 500 }}>{text}</p>
   );
 }
 
@@ -321,7 +361,6 @@ function InfoPopup({ text }: { text: string }) {
         lineHeight: 1.6,
         zIndex: 10,
         boxShadow: "0 6px 24px rgba(0,0,0,0.12)",
-        borderLeft: "3px solid #c0392b",
         border: "1px solid #e8eaed",
         borderLeftWidth: "3px",
         borderLeftColor: "#c0392b",
@@ -345,6 +384,28 @@ function InfoPopup({ text }: { text: string }) {
     </div>
   );
 }
+
+function Footer({ t }: { t: typeof translations.DK }) {
+  return (
+    <footer style={{ padding: "20px 24px 28px", display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: "6px 12px", fontSize: "13px", color: "#555" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: "4px" }}><BookIcon /><span>{t.knowledge}</span></span>
+      <span>{t.faq}</span>
+      <span>{t.policy}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: "4px" }}><ChatIcon /><span>{t.chat}</span></span>
+      <span style={{ color: "#888", marginLeft: "8px" }}>{t.copyright}</span>
+    </footer>
+  );
+}
+
+const outerStyle: React.CSSProperties = {
+  minHeight: "100dvh",
+  display: "flex",
+  flexDirection: "column",
+  backgroundColor: "#ffffff",
+  maxWidth: "390px",
+  margin: "0 auto",
+  position: "relative",
+};
 
 function BookIcon() {
   return (
