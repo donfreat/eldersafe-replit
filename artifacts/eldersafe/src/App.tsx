@@ -122,7 +122,7 @@ export default function App() {
           src={elderSafeLogo}
           alt="ElderSafe"
           style={{
-            width: "200px",
+            width: "180px",
             height: "auto",
             marginBottom: "32px",
             objectFit: "contain",
