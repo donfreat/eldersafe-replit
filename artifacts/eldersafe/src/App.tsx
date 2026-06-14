@@ -1,5 +1,5 @@
 import { useState } from "react";
-import elderSafeLogo from "@assets/ElderSafe_Big_1781442689314.svg";
+import elderSafeLogo from "@assets/ElderSafe_Big_1781443130623.png";
 
 const translations = {
   DK: {
@@ -96,9 +96,9 @@ export default function App() {
           src={elderSafeLogo}
           alt="ElderSafe"
           style={{
-            width: "90px",
+            width: "200px",
             height: "auto",
-            marginBottom: "12px",
+            marginBottom: "20px",
             objectFit: "contain",
           }}
         />
