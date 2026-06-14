@@ -124,7 +124,7 @@ export default function App() {
           style={{
             width: "180px",
             height: "auto",
-            marginBottom: "32px",
+            marginBottom: "44px",
             objectFit: "contain",
           }}
         />
@@ -137,7 +137,7 @@ export default function App() {
             color: "#1a1a2e",
             textAlign: "center",
             lineHeight: 1.25,
-            marginBottom: "32px",
+            marginBottom: "44px",
             whiteSpace: "pre-line",
           }}
         >
