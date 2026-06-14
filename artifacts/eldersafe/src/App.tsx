@@ -82,7 +82,7 @@ export default function App() {
         style={{
           display: "flex",
           justifyContent: "flex-end",
-          padding: "16px 20px 0",
+          padding: "16px 20px 12px",
           gap: "2px",
         }}
       >
@@ -91,8 +91,8 @@ export default function App() {
             key={l}
             onClick={() => setLang(l)}
             style={{
-              padding: "6px 12px",
-              fontSize: "14px",
+              padding: "4px 9px",
+              fontSize: "11px",
               fontWeight: 500,
               border: lang === l ? "1.5px solid #c0392b" : "1.5px solid #d0d0d0",
               borderRadius: l === "DK" ? "4px 0 0 4px" : "0 4px 4px 0",
