@@ -98,7 +98,7 @@ export default function App() {
           style={{
             width: "200px",
             height: "auto",
-            marginBottom: "20px",
+            marginBottom: "32px",
             objectFit: "contain",
           }}
         />
@@ -106,7 +106,7 @@ export default function App() {
         {/* Heading */}
         <h1
           style={{
-            fontSize: "28px",
+            fontSize: "32px",
             fontWeight: 800,
             color: "#1a1a2e",
             textAlign: "center",
