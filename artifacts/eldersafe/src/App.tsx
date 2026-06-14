@@ -278,11 +278,11 @@ function InfoButton({ active, onClick }: { active: boolean; onClick: () => void 
       onClick={onClick}
       style={{
         position: "absolute",
-        top: "50%",
-        right: "12px",
-        transform: "translateY(-50%)",
-        width: "22px",
-        height: "22px",
+        top: "8px",
+        right: "8px",
+        transform: "none",
+        width: "18px",
+        height: "18px",
         borderRadius: "50%",
         border: `1.5px solid ${active ? "#c0392b" : "#b0b8c5"}`,
         backgroundColor: active ? "#c0392b" : "#ffffff",
