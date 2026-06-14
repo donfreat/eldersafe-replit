@@ -30,3 +30,12 @@ externalPort = 8081
 [[ports]]
 localPort = 23342
 externalPort = 80
+
+[userenv]
+
+[userenv.shared]
+SMTP_HOST = "smtp.hostinger.com"
+SMTP_PORT = "587"
+SMTP_USER = "info@eldersafe.cloud"
+SMTP_FROM = "info@eldersafe.cloud"
+ADMIN_EMAIL = "donfre@protonmail.com"
