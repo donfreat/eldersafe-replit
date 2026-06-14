@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import elderSafeLogo from "@assets/ElderSafe_Big_1781443130623.png";
 
 const translations = {
@@ -12,6 +12,10 @@ const translations = {
     policy: "Policy",
     chat: "Chat",
     copyright: "© 2025 ElderSafe",
+    memberInfo:
+      "Dit Ældresagen medlemsnummer finder du på dit medlemskort eller i din velkomstmail fra Ældresagen.",
+    contactInfo:
+      "Indtast den e-mailadresse eller det mobilnummer, du har registreret hos Ældresagen, så vi kan sende dig et link.",
   },
   EN: {
     heading: "Your digital\nmembership number",
@@ -23,21 +27,43 @@ const translations = {
     policy: "Policy",
     chat: "Chat",
     copyright: "© 2025 ElderSafe",
+    memberInfo:
+      "Your Ældresagen membership number can be found on your membership card or in your welcome email from Ældresagen.",
+    contactInfo:
+      "Enter the email address or mobile number registered with Ældresagen so we can send you a link.",
   },
 };
 
 type Lang = "DK" | "EN";
+type Popup = "member" | "contact" | null;
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("DK");
   const [memberId, setMemberId] = useState("");
   const [contact, setContact] = useState("");
+  const [openPopup, setOpenPopup] = useState<Popup>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const t = translations[lang];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
   };
+
+  const togglePopup = (id: Popup) => {
+    setOpenPopup((prev) => (prev === id ? null : id));
+  };
+
+  useEffect(() => {
+    if (!openPopup) return;
+    const handler = (e: MouseEvent) => {
+      if (popupRef.current && !popupRef.current.contains(e.target as Node)) {
+        setOpenPopup(null);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [openPopup]);
 
   return (
     <div
@@ -120,6 +146,7 @@ export default function App() {
 
         {/* Form Card */}
         <div
+          ref={popupRef}
           style={{
             width: "100%",
             backgroundColor: "#f0f2f5",
@@ -128,45 +155,68 @@ export default function App() {
           }}
         >
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <input
-              type="text"
-              placeholder={t.memberPlaceholder}
-              value={memberId}
-              onChange={(e) => setMemberId(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "14px 16px",
-                fontSize: "15px",
-                border: "1.5px solid #e0e3e8",
-                borderRadius: "8px",
-                backgroundColor: "#ffffff",
-                color: "#1a1a2e",
-                outline: "none",
-                transition: "border-color 0.2s",
-              }}
-              onFocus={(e) => (e.target.style.borderColor = "#c0392b")}
-              onBlur={(e) => (e.target.style.borderColor = "#e0e3e8")}
-            />
 
-            <input
-              type="text"
-              placeholder={t.contactPlaceholder}
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "14px 16px",
-                fontSize: "15px",
-                border: "1.5px solid #e0e3e8",
-                borderRadius: "8px",
-                backgroundColor: "#ffffff",
-                color: "#1a1a2e",
-                outline: "none",
-                transition: "border-color 0.2s",
-              }}
-              onFocus={(e) => (e.target.style.borderColor = "#c0392b")}
-              onBlur={(e) => (e.target.style.borderColor = "#e0e3e8")}
-            />
+            {/* Member ID field */}
+            <div style={{ position: "relative" }}>
+              <input
+                type="text"
+                placeholder={t.memberPlaceholder}
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "14px 40px 14px 16px",
+                  fontSize: "15px",
+                  border: "1.5px solid #e0e3e8",
+                  borderRadius: "8px",
+                  backgroundColor: "#ffffff",
+                  color: "#1a1a2e",
+                  outline: "none",
+                  transition: "border-color 0.2s",
+                  boxSizing: "border-box",
+                }}
+                onFocus={(e) => (e.target.style.borderColor = "#c0392b")}
+                onBlur={(e) => (e.target.style.borderColor = "#e0e3e8")}
+              />
+              <InfoButton
+                active={openPopup === "member"}
+                onClick={() => togglePopup("member")}
+              />
+              {openPopup === "member" && (
+                <InfoPopup text={t.memberInfo} />
+              )}
+            </div>
+
+            {/* Contact field */}
+            <div style={{ position: "relative" }}>
+              <input
+                type="text"
+                placeholder={t.contactPlaceholder}
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "14px 40px 14px 16px",
+                  fontSize: "15px",
+                  border: "1.5px solid #e0e3e8",
+                  borderRadius: "8px",
+                  backgroundColor: "#ffffff",
+                  color: "#1a1a2e",
+                  outline: "none",
+                  transition: "border-color 0.2s",
+                  boxSizing: "border-box",
+                }}
+                onFocus={(e) => (e.target.style.borderColor = "#c0392b")}
+                onBlur={(e) => (e.target.style.borderColor = "#e0e3e8")}
+              />
+              <InfoButton
+                active={openPopup === "contact"}
+                onClick={() => togglePopup("contact")}
+              />
+              {openPopup === "contact" && (
+                <InfoPopup text={t.contactInfo} />
+              )}
+            </div>
 
             <button
               type="submit"
@@ -217,6 +267,75 @@ export default function App() {
         </span>
         <span style={{ color: "#888", marginLeft: "8px" }}>{t.copyright}</span>
       </footer>
+    </div>
+  );
+}
+
+function InfoButton({ active, onClick }: { active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        position: "absolute",
+        top: "50%",
+        right: "12px",
+        transform: "translateY(-50%)",
+        width: "22px",
+        height: "22px",
+        borderRadius: "50%",
+        border: `1.5px solid ${active ? "#c0392b" : "#b0b8c5"}`,
+        backgroundColor: active ? "#c0392b" : "#ffffff",
+        color: active ? "#ffffff" : "#7a8694",
+        fontSize: "12px",
+        fontWeight: 700,
+        lineHeight: 1,
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 0,
+        transition: "all 0.15s ease",
+        flexShrink: 0,
+      }}
+      aria-label="More information"
+    >
+      ?
+    </button>
+  );
+}
+
+function InfoPopup({ text }: { text: string }) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: "calc(100% + 8px)",
+        left: 0,
+        right: 0,
+        backgroundColor: "#1a1a2e",
+        color: "#ffffff",
+        borderRadius: "8px",
+        padding: "12px 14px",
+        fontSize: "13px",
+        lineHeight: 1.55,
+        zIndex: 10,
+        boxShadow: "0 4px 16px rgba(0,0,0,0.18)",
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          top: "-6px",
+          right: "18px",
+          width: "12px",
+          height: "12px",
+          backgroundColor: "#1a1a2e",
+          transform: "rotate(45deg)",
+          borderRadius: "2px 0 0 0",
+        }}
+      />
+      {text}
     </div>
   );
 }
