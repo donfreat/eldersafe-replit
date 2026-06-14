@@ -72,7 +72,7 @@ export default function App() {
         display: "flex",
         flexDirection: "column",
         backgroundColor: "#ffffff",
-        maxWidth: "420px",
+        maxWidth: "390px",
         margin: "0 auto",
         position: "relative",
       }}
