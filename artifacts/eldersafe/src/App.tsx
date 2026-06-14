@@ -20,20 +20,32 @@ const translations = {
     errorMemberRequired: "Indtast dit medlemsnummer.",
     errorContactRequired: "Indtast din e-mail eller dit mobilnummer.",
     submitting: "Sender...",
-    // Status screens
     newTitle: "Tak for din registrering",
     newBody:
       "Din anmodning er sendt til validering. Forvent svar inden for 72 timer. Vi kontakter dig, når din anmodning er behandlet.",
     pendingTitle: "Anmodning under behandling",
     pendingBody:
       "Din anmodning afventer stadig godkendelse. Vi kontakter dig, når den er behandlet — forvent op til 72 timer.",
-    approvedTitle: "Velkommen tilbage!",
-    approvedBody: "Dit medlemskab er bekræftet. Du er nu videresendt til næste fase.",
     deniedTitle: "Anmodning afvist",
     deniedBody:
       "Din anmodning er desværre ikke blevet godkendt. Kontakt os for yderligere information.",
     backButton: "Prøv igen",
     errorGeneric: "Noget gik galt. Prøv igen.",
+    // Approved screen
+    approvedBadge: "Bekræftet",
+    approvedTitle: "Velkommen til ElderSafe",
+    approvedSub: "Dit digitale ID er godkendt og aktivt.",
+    approvedMemberLabel: "Medlemsnummer",
+    approvedServicesTitle: "Du har nu adgang til følgende digitale tjenester",
+    services: [
+      { icon: "🪪", title: "Digitalt Medlemskort", desc: "Dit verificerede digitale ID" },
+      { icon: "🏛️", title: "Ældresagen Portal", desc: "Adgang til dit medlemsområde" },
+      { icon: "💊", title: "Sundhedstjenester", desc: "Digitale sundhedsydelser" },
+      { icon: "🎁", title: "Fordele & Rabatter", desc: "Eksklusive medlemsfordele" },
+      { icon: "📞", title: "ElderSafe Support", desc: "Personlig rådgivning og hjælp" },
+      { icon: "🤝", title: "Fællesskab", desc: "Aktiviteter og lokale begivenheder" },
+    ],
+    approvedNote: "Tjenesterne åbner i din browser. Kontakt os ved spørgsmål.",
   },
   EN: {
     heading: "Your digital\nmembership number",
@@ -59,13 +71,26 @@ const translations = {
     pendingTitle: "Request under review",
     pendingBody:
       "Your request is still awaiting approval. We will contact you once it has been reviewed — please allow up to 72 hours.",
-    approvedTitle: "Welcome back!",
-    approvedBody: "Your membership has been confirmed. You are now being directed to the next phase.",
     deniedTitle: "Request denied",
     deniedBody:
       "Unfortunately your request has not been approved. Please contact us for more information.",
     backButton: "Try again",
     errorGeneric: "Something went wrong. Please try again.",
+    // Approved screen
+    approvedBadge: "Verified",
+    approvedTitle: "Welcome to ElderSafe",
+    approvedSub: "Your digital ID has been confirmed and is active.",
+    approvedMemberLabel: "Membership number",
+    approvedServicesTitle: "You now have access to the following digital services",
+    services: [
+      { icon: "🪪", title: "Digital Member Card", desc: "Your verified digital ID" },
+      { icon: "🏛️", title: "Ældresagen Portal", desc: "Access your member area" },
+      { icon: "💊", title: "Health Services", desc: "Digital health services" },
+      { icon: "🎁", title: "Benefits & Discounts", desc: "Exclusive member benefits" },
+      { icon: "📞", title: "ElderSafe Support", desc: "Personal advice and help" },
+      { icon: "🤝", title: "Community", desc: "Activities and local events" },
+    ],
+    approvedNote: "Services open in your browser. Contact us with any questions.",
   },
 };
 
@@ -146,13 +171,16 @@ export default function App() {
     setContactError("");
   };
 
+  if (status === "approved") {
+    return <ApprovedScreen lang={lang} memberId={memberId} />;
+  }
+
   if (status !== "idle" && status !== "submitting") {
     return <StatusScreen status={status} lang={lang} onBack={reset} />;
   }
 
   return (
     <div style={outerStyle}>
-      {/* Language Toggle */}
       <div style={{ display: "flex", justifyContent: "flex-end", padding: "16px 20px 12px", gap: "2px" }}>
         {(["DK", "EN"] as Lang[]).map((l) => (
           <button
@@ -175,7 +203,6 @@ export default function App() {
         ))}
       </div>
 
-      {/* Main Content */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "40px 24px 24px" }}>
         <img src={elderSafeLogo} alt="ElderSafe" style={{ width: "180px", height: "auto", marginBottom: "44px", objectFit: "contain" }} />
 
@@ -183,11 +210,9 @@ export default function App() {
           {t.heading}
         </h1>
 
-        {/* Form Card */}
         <div ref={popupRef} style={{ width: "100%", backgroundColor: "#f0f2f5", borderRadius: "16px", padding: "24px 20px" }}>
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }} noValidate>
 
-            {/* Membership number */}
             <div style={{ position: "relative" }}>
               <input
                 type="text"
@@ -203,7 +228,6 @@ export default function App() {
               {memberError && <ErrorMsg text={memberError} />}
             </div>
 
-            {/* Contact */}
             <div style={{ position: "relative" }}>
               <input
                 type="text"
@@ -247,12 +271,85 @@ export default function App() {
   );
 }
 
+function ApprovedScreen({ lang, memberId }: { lang: Lang; memberId: string }) {
+  const t = translations[lang];
+  return (
+    <div style={{ ...outerStyle, backgroundColor: "#f7f8fa" }}>
+      <div style={{ backgroundColor: "#1a1a2e", padding: "24px 24px 28px", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+        <img src={elderSafeLogo} alt="ElderSafe" style={{ width: "120px", height: "auto", objectFit: "contain", filter: "brightness(0) invert(1)" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", backgroundColor: "#1a7a4a", borderRadius: "20px", padding: "6px 16px" }}>
+          <span style={{ fontSize: "14px" }}>✓</span>
+          <span style={{ fontSize: "13px", fontWeight: 700, color: "#ffffff", letterSpacing: "0.04em" }}>{t.approvedBadge}</span>
+        </div>
+        <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#ffffff", textAlign: "center", margin: 0 }}>{t.approvedTitle}</h1>
+        <p style={{ fontSize: "14px", color: "#a0a8c0", textAlign: "center", margin: 0 }}>{t.approvedSub}</p>
+        {memberId && (
+          <div style={{ marginTop: "4px", backgroundColor: "rgba(255,255,255,0.08)", borderRadius: "10px", padding: "10px 20px", textAlign: "center" }}>
+            <div style={{ fontSize: "11px", color: "#7a82a0", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "4px" }}>{t.approvedMemberLabel}</div>
+            <div style={{ fontSize: "18px", fontWeight: 700, color: "#ffffff", letterSpacing: "0.06em" }}>{memberId}</div>
+          </div>
+        )}
+      </div>
+
+      <div style={{ flex: 1, padding: "24px 20px 28px", overflowY: "auto" }}>
+        <p style={{ fontSize: "13px", fontWeight: 600, color: "#666", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: "16px", textAlign: "center" }}>
+          {t.approvedServicesTitle}
+        </p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          {t.services.map((svc, i) => (
+            <ServiceTile key={i} icon={svc.icon} title={svc.title} desc={svc.desc} />
+          ))}
+        </div>
+
+        <p style={{ fontSize: "12px", color: "#999", textAlign: "center", marginTop: "24px", lineHeight: 1.6 }}>
+          {t.approvedNote}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ServiceTile({ icon, title, desc }: { icon: string; title: string; desc: string }) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <button
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      onMouseLeave={() => setPressed(false)}
+      onTouchStart={() => setPressed(true)}
+      onTouchEnd={() => setPressed(false)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "14px",
+        backgroundColor: pressed ? "#eceef2" : "#ffffff",
+        borderRadius: "12px",
+        padding: "14px 16px",
+        border: "1px solid #e8eaed",
+        cursor: "pointer",
+        textAlign: "left",
+        width: "100%",
+        transition: "background-color 0.12s, transform 0.1s",
+        transform: pressed ? "scale(0.98)" : "scale(1)",
+        boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
+      }}
+    >
+      <span style={{ fontSize: "26px", flexShrink: 0, lineHeight: 1 }}>{icon}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: "15px", fontWeight: 700, color: "#1a1a2e", marginBottom: "2px" }}>{title}</div>
+        <div style={{ fontSize: "13px", color: "#777", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{desc}</div>
+      </div>
+      <span style={{ color: "#bbb", fontSize: "18px", flexShrink: 0 }}>›</span>
+    </button>
+  );
+}
+
 function StatusScreen({ status, lang, onBack }: { status: SubmitStatus; lang: Lang; onBack: () => void }) {
   const t = translations[lang];
   const config: Record<string, { icon: string; title: string; body: string; color: string }> = {
     new: { icon: "📬", title: t.newTitle, body: t.newBody, color: "#1a7a4a" },
     pending: { icon: "⏳", title: t.pendingTitle, body: t.pendingBody, color: "#d4820a" },
-    approved: { icon: "✓", title: t.approvedTitle, body: t.approvedBody, color: "#1a7a4a" },
     denied: { icon: "✗", title: t.deniedTitle, body: t.deniedBody, color: "#c0392b" },
     error: { icon: "!", title: "Error", body: t.errorGeneric, color: "#c0392b" },
   };
@@ -267,23 +364,21 @@ function StatusScreen({ status, lang, onBack }: { status: SubmitStatus; lang: La
           <div style={{ fontSize: "40px", marginBottom: "16px" }}>{c.icon}</div>
           <h2 style={{ fontSize: "22px", fontWeight: 800, color: "#1a1a2e", marginBottom: "16px" }}>{c.title}</h2>
           <p style={{ fontSize: "15px", color: "#444", lineHeight: 1.65, marginBottom: "28px" }}>{c.body}</p>
-          {(status === "error" || status === "denied" || status === "new" || status === "pending") && (
-            <button
-              onClick={onBack}
-              style={{
-                padding: "12px 28px",
-                fontSize: "15px",
-                fontWeight: 700,
-                backgroundColor: "#1a1a2e",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: "8px",
-                cursor: "pointer",
-              }}
-            >
-              {t.backButton}
-            </button>
-          )}
+          <button
+            onClick={onBack}
+            style={{
+              padding: "12px 28px",
+              fontSize: "15px",
+              fontWeight: 700,
+              backgroundColor: "#1a1a2e",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "8px",
+              cursor: "pointer",
+            }}
+          >
+            {t.backButton}
+          </button>
         </div>
       </div>
     </div>
