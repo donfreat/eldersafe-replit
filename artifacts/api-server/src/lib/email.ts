@@ -50,7 +50,7 @@ export async function sendReviewEmail(opts: {
         </tr>
       </table>
       <p style="margin-top:24px;">Please review and take action:</p>
-      <div style="display:flex;gap:12px;margin-top:16px;">
+      <div style="margin-top:16px;">
         <a href="${acceptUrl}" style="display:inline-block;padding:14px 28px;background:#1a7a4a;color:#fff;text-decoration:none;border-radius:6px;font-weight:700;font-size:16px;">✓ ACCEPT</a>
         &nbsp;&nbsp;
         <a href="${denyUrl}" style="display:inline-block;padding:14px 28px;background:#c0392b;color:#fff;text-decoration:none;border-radius:6px;font-weight:700;font-size:16px;">✗ DENY</a>
@@ -76,24 +76,70 @@ export async function sendReviewEmail(opts: {
 export async function sendApprovalConfirmation(opts: {
   contact: string;
   lang: string;
+  loginToken: string;
+  baseUrl: string;
 }) {
   if (!SMTP_USER || !SMTP_PASS) return;
-  const { contact, lang } = opts;
+  const { contact, lang, loginToken, baseUrl } = opts;
   const isEmail = contact.includes("@");
   if (!isEmail) return;
 
+  const loginUrl = `${baseUrl}/?lt=${loginToken}`;
+
   const subject =
-    lang === "DK" ? "Dit ElderSafe-medlemskab er godkendt" : "Your ElderSafe membership is approved";
-  const body =
     lang === "DK"
-      ? `<p>Tillykke! Din anmodning er godkendt. Du kan nu logge ind på ElderSafe.</p>`
-      : `<p>Congratulations! Your request has been approved. You can now log in to ElderSafe.</p>`;
+      ? "Dit ElderSafe-medlemskab er godkendt ✓"
+      : "Your ElderSafe membership is approved ✓";
+
+  const html =
+    lang === "DK"
+      ? `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+      <div style="background:#1a1a2e;padding:20px 24px;border-radius:10px 10px 0 0;text-align:center;">
+        <span style="font-size:20px;font-weight:800;color:#fff;letter-spacing:0.1em;">ELDERSAFE</span>
+      </div>
+      <div style="background:#f7f8fa;padding:32px 24px;border-radius:0 0 10px 10px;border:1px solid #e8eaed;border-top:none;">
+        <div style="width:60px;height:60px;background:#1a7a4a;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;color:#fff;text-align:center;line-height:60px;">✓</div>
+        <h2 style="color:#1a1a2e;text-align:center;margin:0 0 12px;">Tillykke! Du er godkendt</h2>
+        <p style="color:#555;font-size:15px;line-height:1.65;text-align:center;margin:0 0 28px;">
+          Dit Ældresagen-medlemskab er nu verificeret. Klik på knappen nedenfor for at logge ind og få adgang til dine digitale tjenester.
+        </p>
+        <div style="text-align:center;margin-bottom:28px;">
+          <a href="${loginUrl}" style="display:inline-block;padding:16px 36px;background:#1a1a2e;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            Log ind på ElderSafe →
+          </a>
+        </div>
+        <p style="font-size:12px;color:#aaa;text-align:center;margin:0;">
+          Linket er personligt og kun til dig. Det udløber ikke, men kan kun bruges én gang til at bekræfte din identitet.
+        </p>
+      </div>
+    </div>`
+      : `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+      <div style="background:#1a1a2e;padding:20px 24px;border-radius:10px 10px 0 0;text-align:center;">
+        <span style="font-size:20px;font-weight:800;color:#fff;letter-spacing:0.1em;">ELDERSAFE</span>
+      </div>
+      <div style="background:#f7f8fa;padding:32px 24px;border-radius:0 0 10px 10px;border:1px solid #e8eaed;border-top:none;">
+        <div style="width:60px;height:60px;background:#1a7a4a;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;color:#fff;text-align:center;line-height:60px;">✓</div>
+        <h2 style="color:#1a1a2e;text-align:center;margin:0 0 12px;">Congratulations! You're approved</h2>
+        <p style="color:#555;font-size:15px;line-height:1.65;text-align:center;margin:0 0 28px;">
+          Your Ældresagen membership has been verified. Click the button below to log in and access your digital services.
+        </p>
+        <div style="text-align:center;margin-bottom:28px;">
+          <a href="${loginUrl}" style="display:inline-block;padding:16px 36px;background:#1a1a2e;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            Log in to ElderSafe →
+          </a>
+        </div>
+        <p style="font-size:12px;color:#aaa;text-align:center;margin:0;">
+          This link is personal and only for you. It does not expire but can only be used once to confirm your identity.
+        </p>
+      </div>
+    </div>`;
 
   await transporter.sendMail({
     from: `"ElderSafe" <${SMTP_FROM}>`,
     to: contact,
     subject,
-    html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
-      <h2 style="color:#1a1a2e;">ElderSafe</h2>${body}</div>`,
+    html,
   });
 }

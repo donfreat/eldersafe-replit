@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
 import { db, membersTable } from "@workspace/db";
 import { sendReviewEmail, sendApprovalConfirmation } from "../lib/email";
 
@@ -92,15 +93,21 @@ router.get("/review", async (req, res) => {
   }
 
   const newStatus = action === "accept" ? "approved" : "denied";
+  const loginToken = newStatus === "approved" ? randomUUID() : null;
 
   await db
     .update(membersTable)
-    .set({ status: newStatus, reviewedAt: new Date() })
+    .set({ status: newStatus, reviewedAt: new Date(), ...(loginToken ? { loginToken } : {}) })
     .where(eq(membersTable.reviewToken, token));
 
-  if (newStatus === "approved") {
+  if (newStatus === "approved" && loginToken) {
     try {
-      await sendApprovalConfirmation({ contact: member.contact, lang: member.lang });
+      await sendApprovalConfirmation({
+        contact: member.contact,
+        lang: member.lang,
+        loginToken,
+        baseUrl: getBaseUrl(req),
+      });
     } catch (err) {
       req.log.error(err, "Failed to send approval confirmation");
     }
@@ -111,6 +118,29 @@ router.get("/review", async (req, res) => {
     membershipNumber: member.membershipNumber,
     contact: member.contact,
   }));
+});
+
+router.get("/login", async (req, res) => {
+  const { token } = req.query as { token?: string };
+
+  if (!token) {
+    res.status(400).json({ error: "Missing token" });
+    return;
+  }
+
+  const existing = await db
+    .select()
+    .from(membersTable)
+    .where(eq(membersTable.loginToken, token))
+    .limit(1);
+
+  if (existing.length === 0 || existing[0].status !== "approved") {
+    res.status(404).json({ error: "Invalid or expired login link" });
+    return;
+  }
+
+  const member = existing[0];
+  res.json({ status: "approved", membershipNumber: member.membershipNumber });
 });
 
 function reviewPage(message: string, ok: boolean, opts?: { action?: string; membershipNumber?: string; contact?: string; alreadyDone?: boolean }): string {
@@ -128,9 +158,9 @@ function reviewPage(message: string, ok: boolean, opts?: { action?: string; memb
     ? "Member denied"
     : "Something went wrong";
   const sub = alreadyDone
-    ? message
+    ? `This member has already been reviewed.`
     : isApproved
-    ? "The member will now see their approved status and access to digital services when they return to ElderSafe."
+    ? "The member will receive an email with a magic login link. They will see their approved status and digital services when they click it."
     : isDenied
     ? "The member has been notified that their request was not approved."
     : message;
@@ -148,7 +178,7 @@ function reviewPage(message: string, ok: boolean, opts?: { action?: string; memb
     .header{background:#1a1a2e;padding:24px;text-align:center;}
     .wordmark{font-size:18px;font-weight:800;color:#fff;letter-spacing:0.12em;}
     .body{padding:32px 28px;text-align:center;}
-    .icon-wrap{width:64px;height:64px;border-radius:50%;background:${iconBg};display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:28px;font-weight:700;color:#fff;}
+    .icon-wrap{width:64px;height:64px;border-radius:50%;background:${iconBg};display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:28px;font-weight:700;color:#fff;line-height:64px;}
     h1{font-size:22px;font-weight:800;color:#1a1a2e;margin-bottom:12px;}
     .sub{font-size:15px;color:#555;line-height:1.65;margin-bottom:24px;}
     .meta{background:#f7f8fa;border-radius:10px;padding:14px 16px;text-align:left;margin-bottom:24px;}

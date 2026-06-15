@@ -110,6 +110,22 @@ export default function App() {
 
   const t = translations[lang];
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const lt = params.get("lt");
+    if (!lt) return;
+    window.history.replaceState({}, "", window.location.pathname);
+    fetch(`/api/login?token=${encodeURIComponent(lt)}`)
+      .then((r) => r.json())
+      .then((data: { status?: string; membershipNumber?: string }) => {
+        if (data.status === "approved" && data.membershipNumber) {
+          setMemberId(data.membershipNumber);
+          setStatus("approved");
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const togglePopup = (id: Popup) => {
     setOpenPopup((prev) => (prev === id ? null : id));
   };

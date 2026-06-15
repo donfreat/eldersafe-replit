@@ -10,6 +10,7 @@ export const membersTable = pgTable("members", {
   contact: text("contact").notNull(),
   status: memberStatusEnum("status").notNull().default("pending"),
   reviewToken: uuid("review_token").notNull().defaultRandom(),
+  loginToken: uuid("login_token"),
   lang: text("lang").notNull().default("DK"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
