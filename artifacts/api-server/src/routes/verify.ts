@@ -8,9 +8,11 @@ import { provisionEmail } from "../lib/simply";
 const router: IRouter = Router();
 
 function getBaseUrl(req: Parameters<Parameters<IRouter["post"]>[1]>[0]): string {
-  const domains = process.env.REPLIT_DOMAINS;
-  if (domains) {
-    return `https://${domains.split(",")[0].trim()}`;
+  // Prefer the forwarded host — it matches the domain the user actually used
+  // (production vs dev preview), so review/login links always point to the right place.
+  const forwardedHost = req.get("x-forwarded-host");
+  if (forwardedHost) {
+    return `https://${forwardedHost.split(",")[0].trim()}`;
   }
   return `${req.protocol}://${req.get("host")}`;
 }
