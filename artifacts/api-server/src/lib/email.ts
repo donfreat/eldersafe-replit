@@ -221,6 +221,77 @@ export async function sendEmailCredentialsToMember(opts: {
   });
 }
 
+export async function sendLoginLink(opts: {
+  contact: string;
+  lang: string;
+  loginToken: string;
+  baseUrl: string;
+}) {
+  if (!SMTP_USER || !SMTP_PASS) return;
+  const { contact, lang, loginToken, baseUrl } = opts;
+  const isEmail = contact.includes("@");
+  if (!isEmail) return;
+
+  const loginUrl = `${baseUrl}/?lt=${loginToken}`;
+
+  const subject =
+    lang === "DK"
+      ? "Dit ElderSafe login-link"
+      : "Your ElderSafe login link";
+
+  const html =
+    lang === "DK"
+      ? `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+      <div style="background:#1a1a2e;padding:20px 24px;border-radius:10px 10px 0 0;text-align:center;">
+        <span style="font-size:20px;font-weight:800;color:#fff;letter-spacing:0.1em;">ELDERSAFE</span>
+      </div>
+      <div style="background:#f7f8fa;padding:32px 24px;border-radius:0 0 10px 10px;border:1px solid #e8eaed;border-top:none;">
+        <div style="width:60px;height:60px;background:#1a7a4a;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;color:#fff;text-align:center;line-height:60px;">&#128273;</div>
+        <h2 style="color:#1a1a2e;text-align:center;margin:0 0 12px;">Dit login-link</h2>
+        <p style="color:#555;font-size:15px;line-height:1.65;text-align:center;margin:0 0 28px;">
+          Du (eller nogen på dine vegne) har anmodet om et login-link til ElderSafe. Klik på knappen nedenfor for at logge ind.
+        </p>
+        <div style="text-align:center;margin-bottom:28px;">
+          <a href="${loginUrl}" style="display:inline-block;padding:16px 36px;background:#1a1a2e;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            Log ind på ElderSafe &rarr;
+          </a>
+        </div>
+        <p style="font-size:12px;color:#aaa;text-align:center;margin:0;">
+          Linket er personligt og udløber om 24 timer. Du kan anmode om et nyt link når som helst.
+        </p>
+      </div>
+    </div>`
+      : `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+      <div style="background:#1a1a2e;padding:20px 24px;border-radius:10px 10px 0 0;text-align:center;">
+        <span style="font-size:20px;font-weight:800;color:#fff;letter-spacing:0.1em;">ELDERSAFE</span>
+      </div>
+      <div style="background:#f7f8fa;padding:32px 24px;border-radius:0 0 10px 10px;border:1px solid #e8eaed;border-top:none;">
+        <div style="width:60px;height:60px;background:#1a7a4a;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;color:#fff;text-align:center;line-height:60px;">&#128273;</div>
+        <h2 style="color:#1a1a2e;text-align:center;margin:0 0 12px;">Your login link</h2>
+        <p style="color:#555;font-size:15px;line-height:1.65;text-align:center;margin:0 0 28px;">
+          You (or someone on your behalf) requested a login link for ElderSafe. Click the button below to log in.
+        </p>
+        <div style="text-align:center;margin-bottom:28px;">
+          <a href="${loginUrl}" style="display:inline-block;padding:16px 36px;background:#1a1a2e;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            Log in to ElderSafe &rarr;
+          </a>
+        </div>
+        <p style="font-size:12px;color:#aaa;text-align:center;margin:0;">
+          This link is personal and expires in 24 hours. You can request a new link at any time.
+        </p>
+      </div>
+    </div>`;
+
+  await transporter.sendMail({
+    from: `"ElderSafe" <${SMTP_FROM}>`,
+    to: contact,
+    subject,
+    html,
+  });
+}
+
 export async function sendProvisioningNotification(opts: {
   membershipNumber: string;
   elderSafeEmail: string;

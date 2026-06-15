@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { db, membersTable } from "@workspace/db";
-import { sendReviewEmail, sendApprovalConfirmation, sendProvisioningNotification } from "../lib/email";
+import { sendReviewEmail, sendApprovalConfirmation, sendLoginLink, sendProvisioningNotification } from "../lib/email";
 import { provisionEmail } from "../lib/simply";
 
 const router: IRouter = Router();
@@ -37,6 +37,27 @@ router.post("/verify", async (req, res) => {
 
   if (existing.length > 0) {
     const member = existing[0];
+
+    // If already approved and contact is email, generate a fresh login link
+    if (member.status === "approved" && member.contact.includes("@")) {
+      const freshLoginToken = randomUUID();
+      await db
+        .update(membersTable)
+        .set({ loginToken: freshLoginToken })
+        .where(eq(membersTable.membershipNumber, member.membershipNumber));
+
+      try {
+        await sendLoginLink({
+          contact: member.contact,
+          lang: member.lang ?? "DK",
+          loginToken: freshLoginToken,
+          baseUrl: getBaseUrl(req),
+        });
+      } catch (err) {
+        req.log.error(err, "Failed to send login link to existing member");
+      }
+    }
+
     res.json({ status: member.status });
     return;
   }
