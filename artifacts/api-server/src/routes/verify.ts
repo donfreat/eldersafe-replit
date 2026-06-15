@@ -65,7 +65,7 @@ router.get("/review", async (req, res) => {
   const { token, action } = req.query as { token?: string; action?: string };
 
   if (!token || !["accept", "deny"].includes(action ?? "")) {
-    res.status(400).send(reviewPage("Invalid link.", false));
+    res.status(400).send(reviewPage("Invalid or missing link parameters.", false));
     return;
   }
 
@@ -76,14 +76,18 @@ router.get("/review", async (req, res) => {
     .limit(1);
 
   if (existing.length === 0) {
-    res.status(404).send(reviewPage("Request not found or already reviewed.", false));
+    res.status(404).send(reviewPage("Request not found.", false));
     return;
   }
 
   const member = existing[0];
 
   if (member.status !== "pending") {
-    res.send(reviewPage(`Already reviewed — status is <strong>${member.status}</strong>.`, true));
+    res.send(reviewPage("", true, {
+      alreadyDone: true,
+      membershipNumber: member.membershipNumber,
+      contact: member.contact,
+    }));
     return;
   }
 
@@ -102,30 +106,77 @@ router.get("/review", async (req, res) => {
     }
   }
 
-  const message =
-    newStatus === "approved"
-      ? `✓ Approved — <strong>${member.membershipNumber}</strong> (${member.contact})`
-      : `✗ Denied — <strong>${member.membershipNumber}</strong> (${member.contact})`;
-
-  res.send(reviewPage(message, true));
+  res.send(reviewPage("", true, {
+    action: action as string,
+    membershipNumber: member.membershipNumber,
+    contact: member.contact,
+  }));
 });
 
-function reviewPage(message: string, ok: boolean): string {
-  const color = ok ? "#1a7a4a" : "#c0392b";
+function reviewPage(message: string, ok: boolean, opts?: { action?: string; membershipNumber?: string; contact?: string; alreadyDone?: boolean }): string {
+  const isApproved = opts?.action === "accept";
+  const isDenied = opts?.action === "deny";
+  const alreadyDone = opts?.alreadyDone ?? false;
+
+  const iconBg = isApproved ? "#1a7a4a" : isDenied ? "#c0392b" : "#d4820a";
+  const icon = isApproved ? "✓" : isDenied ? "✗" : "!";
+  const headline = alreadyDone
+    ? "Already reviewed"
+    : isApproved
+    ? "Member approved"
+    : isDenied
+    ? "Member denied"
+    : "Something went wrong";
+  const sub = alreadyDone
+    ? message
+    : isApproved
+    ? "The member will now see their approved status and access to digital services when they return to ElderSafe."
+    : isDenied
+    ? "The member has been notified that their request was not approved."
+    : message;
+
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ElderSafe Review</title>
-<style>body{font-family:sans-serif;background:#f0f2f5;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;}
-.card{background:#fff;border-radius:12px;padding:40px;max-width:480px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.08);}
-h2{color:#1a1a2e;margin-bottom:16px;}p{color:#555;font-size:15px;line-height:1.6;}
-.badge{display:inline-block;padding:8px 20px;border-radius:20px;background:${color};color:#fff;font-weight:700;margin-top:16px;}</style>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ElderSafe — Admin Review</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+    .card{background:#fff;border-radius:16px;max-width:420px;width:100%;box-shadow:0 4px 32px rgba(0,0,0,.1);overflow:hidden;}
+    .header{background:#1a1a2e;padding:24px;text-align:center;}
+    .wordmark{font-size:18px;font-weight:800;color:#fff;letter-spacing:0.12em;}
+    .body{padding:32px 28px;text-align:center;}
+    .icon-wrap{width:64px;height:64px;border-radius:50%;background:${iconBg};display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:28px;font-weight:700;color:#fff;}
+    h1{font-size:22px;font-weight:800;color:#1a1a2e;margin-bottom:12px;}
+    .sub{font-size:15px;color:#555;line-height:1.65;margin-bottom:24px;}
+    .meta{background:#f7f8fa;border-radius:10px;padding:14px 16px;text-align:left;margin-bottom:24px;}
+    .meta-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:4px 0;}
+    .meta-label{color:#888;font-weight:500;}
+    .meta-value{color:#1a1a2e;font-weight:700;}
+    .footer-note{font-size:12px;color:#aaa;margin-top:8px;}
+  </style>
 </head>
-<body><div class="card">
-<h2>ElderSafe</h2>
-<p>${message}</p>
-<span class="badge">${ok ? "Done" : "Error"}</span>
-</div></body></html>`;
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="wordmark">ELDERSAFE</div>
+    </div>
+    <div class="body">
+      <div class="icon-wrap">${icon}</div>
+      <h1>${headline}</h1>
+      <p class="sub">${sub}</p>
+      ${opts?.membershipNumber ? `
+      <div class="meta">
+        <div class="meta-row"><span class="meta-label">Membership&nbsp;#</span><span class="meta-value">${opts.membershipNumber}</span></div>
+        ${opts.contact ? `<div class="meta-row"><span class="meta-label">Contact</span><span class="meta-value">${opts.contact}</span></div>` : ""}
+      </div>` : ""}
+      <p class="footer-note">You can close this tab.</p>
+    </div>
+  </div>
+</body>
+</html>`;
 }
 
 export default router;
