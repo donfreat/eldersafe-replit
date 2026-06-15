@@ -143,3 +143,42 @@ export async function sendApprovalConfirmation(opts: {
     html,
   });
 }
+
+export async function sendProvisioningNotification(opts: {
+  membershipNumber: string;
+  elderSafeEmail: string;
+  password: string;
+  memberContact: string;
+}) {
+  if (!SMTP_USER || !SMTP_PASS) return;
+  const { membershipNumber, elderSafeEmail, password, memberContact } = opts;
+
+  const html = `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+      <div style="background:#1a1a2e;padding:20px 24px;border-radius:10px 10px 0 0;text-align:center;">
+        <span style="font-size:18px;font-weight:800;color:#fff;letter-spacing:0.1em;">ELDERSAFE — Action Required</span>
+      </div>
+      <div style="background:#fff8ed;padding:28px 24px;border-radius:0 0 10px 10px;border:1px solid #fde68a;border-top:none;">
+        <h2 style="color:#92400e;margin:0 0 12px;">📬 Create email account manually</h2>
+        <p style="color:#555;font-size:14px;line-height:1.6;margin:0 0 20px;">
+          A new member has been approved. The Simply.com API does not support automatic email provisioning — please create the account in the
+          <a href="https://www.simply.com/controlpanel/" style="color:#1a1a2e;font-weight:700;">Simply.com control panel</a>.
+        </p>
+        <table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:14px;">
+          <tr><td style="padding:8px 12px;background:#f0f2f5;font-weight:600;width:40%;border-radius:4px 0 0 0;">Membership #</td><td style="padding:8px 12px;background:#f0f2f5;">${membershipNumber}</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:600;">Member contact</td><td style="padding:8px 12px;">${memberContact}</td></tr>
+          <tr><td style="padding:8px 12px;background:#f0f2f5;font-weight:600;">Email to create</td><td style="padding:8px 12px;background:#f0f2f5;font-weight:700;color:#1a1a2e;">${elderSafeEmail}</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:600;">Password</td><td style="padding:8px 12px;font-family:monospace;font-size:15px;font-weight:700;color:#1a1a2e;">${password}</td></tr>
+          <tr><td style="padding:8px 12px;background:#f0f2f5;font-weight:600;">Quota</td><td style="padding:8px 12px;background:#f0f2f5;">50 MB</td></tr>
+        </table>
+        <p style="font-size:12px;color:#aaa;margin:0;">Once created, the member's dashboard will show this address. The password above was generated for their first login — they can change it later.</p>
+      </div>
+    </div>`;
+
+  await transporter.sendMail({
+    from: `"ElderSafe" <${SMTP_FROM}>`,
+    to: ADMIN_EMAIL,
+    subject: `⚙️ Action required — create email: ${elderSafeEmail}`,
+    html,
+  });
+}

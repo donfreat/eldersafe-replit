@@ -2,7 +2,8 @@ import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { db, membersTable } from "@workspace/db";
-import { sendReviewEmail, sendApprovalConfirmation } from "../lib/email";
+import { sendReviewEmail, sendApprovalConfirmation, sendProvisioningNotification } from "../lib/email";
+import { provisionEmail } from "../lib/simply";
 
 const router: IRouter = Router();
 
@@ -94,9 +95,23 @@ router.get("/review", async (req, res) => {
 
   const newStatus = action === "accept" ? "approved" : "denied";
   const loginToken = newStatus === "approved" ? randomUUID() : null;
-  const elderSafeEmail = newStatus === "approved"
-    ? `${member.membershipNumber.toLowerCase().replace(/[^a-z0-9]/g, "")}@eldersafe.dk`
-    : null;
+
+  // Provision eldersafe.dk email account
+  let elderSafeEmail: string | null = null;
+  let provisionPassword: string | null = null;
+  let provisionedViaApi = false;
+
+  if (newStatus === "approved") {
+    try {
+      const provision = await provisionEmail(member.membershipNumber);
+      elderSafeEmail = provision.email;
+      provisionPassword = provision.password;
+      provisionedViaApi = provision.provisioned;
+      req.log.info({ email: elderSafeEmail, provisioned: provisionedViaApi }, "Email provisioning result");
+    } catch (err) {
+      req.log.error(err, "Email provisioning failed");
+    }
+  }
 
   await db
     .update(membersTable)
@@ -119,6 +134,20 @@ router.get("/review", async (req, res) => {
       });
     } catch (err) {
       req.log.error(err, "Failed to send approval confirmation");
+    }
+
+    // If email wasn't provisioned via API, notify admin to create it manually
+    if (!provisionedViaApi && elderSafeEmail && provisionPassword) {
+      try {
+        await sendProvisioningNotification({
+          membershipNumber: member.membershipNumber,
+          elderSafeEmail,
+          password: provisionPassword,
+          memberContact: member.contact,
+        });
+      } catch (err) {
+        req.log.error(err, "Failed to send provisioning notification");
+      }
     }
   }
 
