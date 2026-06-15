@@ -239,6 +239,7 @@ export default function AdminPage() {
   function doLogout() {
     setLoggedIn(false);
     localStorage.removeItem("adminSession");
+    window.location.href = "/";
     setPassword("");
     setLoginError(false);
   }
