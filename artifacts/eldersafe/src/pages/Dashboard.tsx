@@ -128,7 +128,7 @@ export default function Dashboard({ token, lang, onLogout }: { token: string; la
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ fontSize: 22, fontWeight: 800, color: "#fff", letterSpacing: "0.04em" }}>{data.membershipNumber}</span>
-            <a href={`mailto:${data.elderSafeEmail}`} style={{ fontSize: 13, color: "#60a5fa", textDecoration: "none", fontWeight: 600 }}>{data.elderSafeEmail}</a>
+            <span style={{ fontSize: 13, color: "#60a5fa", fontWeight: 600 }}>{data.elderSafeEmail}</span>
           </div>
         </div>
 
