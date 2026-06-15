@@ -8,8 +8,17 @@ import { provisionEmail } from "../lib/simply";
 const router: IRouter = Router();
 
 function getBaseUrl(req: Parameters<Parameters<IRouter["post"]>[1]>[0]): string {
-  // Prefer the forwarded host — it matches the domain the user actually used
-  // (production vs dev preview), so review/login links always point to the right place.
+  // 1. Production domain — always correct for email links
+  const prodDomains = process.env.REPLIT_DOMAINS;
+  if (prodDomains) {
+    const first = prodDomains.split(",")[0].trim();
+    return `https://${first}`;
+  }
+  // 2. Explicit override
+  if (process.env.BASE_URL) {
+    return process.env.BASE_URL;
+  }
+  // 3. Forwarded host (dev proxy)
   const forwardedHost = req.get("x-forwarded-host");
   if (forwardedHost) {
     return `https://${forwardedHost.split(",")[0].trim()}`;

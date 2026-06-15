@@ -10,6 +10,14 @@ const router: IRouter = Router();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "eldersafe2026";
 
 function getBaseUrl(req: Parameters<Parameters<IRouter["post"]>[1]>[0]): string {
+  const prodDomains = process.env.REPLIT_DOMAINS;
+  if (prodDomains) {
+    const first = prodDomains.split(",")[0].trim();
+    return `https://${first}`;
+  }
+  if (process.env.BASE_URL) {
+    return process.env.BASE_URL;
+  }
   const forwardedHost = req.get("x-forwarded-host");
   if (forwardedHost) {
     return `https://${forwardedHost.split(",")[0].trim()}`;
