@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, and, desc, sql } from "drizzle-orm";
+import { randomUUID } from "crypto";
 import { db, membersTable, lifeSignalsTable } from "@workspace/db";
 import { sendEmailCredentialsToMember } from "../lib/email";
 
@@ -37,7 +38,63 @@ function isYesterday(date: Date | string | null): boolean {
   return d.getTime() >= yesterday.getTime() && d.getTime() < today.getTime();
 }
 
-// Simple admin auth
+// Admin member verification (7777777777 + password)
+router.post("/admin/verify", async (req, res) => {
+  const { membershipNumber, password } = req.body as { membershipNumber?: string; password?: string };
+  if (membershipNumber !== "7777777777" || password !== ADMIN_PASSWORD) {
+    res.status(401).json({ error: "Invalid credentials" });
+    return;
+  }
+
+  const rows = await db
+    .select()
+    .from(membersTable)
+    .where(eq(membersTable.membershipNumber, "7777777777"))
+    .limit(1);
+
+  if (rows.length === 0) {
+    // Create admin member on first login with a fresh login token
+    const freshLoginToken = randomUUID();
+    const [newMember] = await db
+      .insert(membersTable)
+      .values({
+        membershipNumber: "7777777777",
+        contact: "7777777777@eldersafe.dk",
+        lang: "DK",
+        status: "approved",
+        loginToken: freshLoginToken,
+        elderSafeEmail: "7777777777@eldersafe.dk",
+        emailPassword: ADMIN_PASSWORD,
+        emailProvisioned: true,
+        walletSatoshis: 5000,
+        mentalAnchorDkk: 100,
+        invitationsLeft: 5,
+        toggleSmsEscalation: true,
+        toggleNeighborAlert: false,
+      })
+      .returning();
+
+    res.json({ status: "approved", membershipNumber: "7777777777", loginToken: newMember.loginToken });
+    return;
+  }
+
+  const member = rows[0];
+  if (member.status !== "approved") {
+    res.status(401).json({ error: "Admin account not approved" });
+    return;
+  }
+
+  // Generate fresh login token for admin
+  const freshLoginToken = randomUUID();
+  await db
+    .update(membersTable)
+    .set({ loginToken: freshLoginToken })
+    .where(eq(membersTable.membershipNumber, "7777777777"));
+
+  res.json({ status: "approved", membershipNumber: "7777777777", loginToken: freshLoginToken });
+});
+
+// Simple admin auth (for direct /admin route access)
 router.post("/admin/auth", async (req, res) => {
   const { password } = req.body as { password?: string };
   if (password === ADMIN_PASSWORD) {

@@ -3,12 +3,16 @@ import elderSafeLogo from "@assets/ElderSafe_Big_1781443130623.png";
 import Dashboard from "./pages/Dashboard";
 import AdminPage from "./pages/Admin";
 
+const ADMIN_NUMBER = "7777777777";
+
 const translations = {
   DK: {
     heading: "Dit digitale\nmedlemsnummer",
     memberPlaceholder: "Ældresagen Medlemsnummer",
     contactPlaceholder: "e-mail eller +45 mobilnummer",
+    adminPasswordPlaceholder: "Admin adgangskode",
     buttonText: "Tjek mit ID og send mig et link",
+    adminButtonText: "Log ind som administrator",
     knowledge: "Knowledge",
     faq: "FAQ",
     policy: "Policy",
@@ -21,6 +25,7 @@ const translations = {
     errorBothRequired: "Udfyld venligst begge felter.",
     errorMemberRequired: "Indtast dit medlemsnummer.",
     errorContactRequired: "Indtast din e-mail eller dit mobilnummer.",
+    errorAdminPasswordRequired: "Indtast admin adgangskode.",
     submitting: "Sender...",
     newTitle: "Tak for din registrering",
     newBody:
@@ -53,7 +58,9 @@ const translations = {
     heading: "Your digital\nmembership number",
     memberPlaceholder: "Membership Number",
     contactPlaceholder: "e-mail or +45 mobile number",
+    adminPasswordPlaceholder: "Admin password",
     buttonText: "Check my ID and send me a link",
+    adminButtonText: "Log in as administrator",
     knowledge: "Knowledge",
     faq: "FAQ",
     policy: "Policy",
@@ -66,6 +73,7 @@ const translations = {
     errorBothRequired: "Please fill in both fields.",
     errorMemberRequired: "Please enter your membership number.",
     errorContactRequired: "Please enter your email or mobile number.",
+    errorAdminPasswordRequired: "Please enter admin password.",
     submitting: "Sending...",
     newTitle: "Thank you for registering",
     newBody:
@@ -113,6 +121,7 @@ export default function App() {
   const [contactError, setContactError] = useState("");
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [isAdminMode, setIsAdminMode] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
 
   if (isAdminRoute()) {
@@ -162,7 +171,7 @@ export default function App() {
       setMemberError("");
     }
     if (!contact.trim()) {
-      setContactError(t.errorContactRequired);
+      setContactError(isAdminMode ? t.errorAdminPasswordRequired : t.errorContactRequired);
       valid = false;
     } else {
       setContactError("");
@@ -175,6 +184,24 @@ export default function App() {
     if (!validate()) return;
     setStatus("submitting");
     try {
+      if (isAdminMode) {
+        // Admin login flow
+        const res = await fetch("/api/admin/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ membershipNumber: memberId.trim(), password: contact.trim() }),
+        });
+        const data = (await res.json()) as { status?: string; loginToken?: string; error?: string };
+        if (!res.ok || data.status !== "approved") {
+          setStatus("error");
+          setContactError(t.errorGeneric);
+          return;
+        }
+        // Redirect to admin with token
+        window.location.href = `/admin?lt=${encodeURIComponent(data.loginToken ?? "")}`;
+        return;
+      }
+
       const res = await fetch("/api/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -250,7 +277,14 @@ export default function App() {
                 type="text"
                 placeholder={t.memberPlaceholder}
                 value={memberId}
-                onChange={(e) => { setMemberId(e.target.value); if (memberError) setMemberError(""); }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMemberId(val);
+                  if (memberError) setMemberError("");
+                  const admin = val.trim() === ADMIN_NUMBER;
+                  setIsAdminMode(admin);
+                  if (!admin && isAdminMode) setContact("");
+                }}
                 style={inputStyle(!!memberError)}
                 onFocus={(e) => (e.target.style.borderColor = memberError ? "#c0392b" : "#1a1a2e")}
                 onBlur={(e) => (e.target.style.borderColor = memberError ? "#c0392b" : "#e0e3e8")}
@@ -262,16 +296,20 @@ export default function App() {
 
             <div style={{ position: "relative" }}>
               <input
-                type="text"
-                placeholder={t.contactPlaceholder}
+                type={isAdminMode ? "password" : "text"}
+                placeholder={isAdminMode ? t.adminPasswordPlaceholder : t.contactPlaceholder}
                 value={contact}
                 onChange={(e) => { setContact(e.target.value); if (contactError) setContactError(""); }}
                 style={inputStyle(!!contactError)}
                 onFocus={(e) => (e.target.style.borderColor = contactError ? "#c0392b" : "#1a1a2e")}
                 onBlur={(e) => (e.target.style.borderColor = contactError ? "#c0392b" : "#e0e3e8")}
               />
-              <InfoButton active={openPopup === "contact"} onClick={() => togglePopup("contact")} />
-              {openPopup === "contact" && <InfoPopup text={t.contactInfo} />}
+              {!isAdminMode && (
+                <>
+                  <InfoButton active={openPopup === "contact"} onClick={() => togglePopup("contact")} />
+                  {openPopup === "contact" && <InfoPopup text={t.contactInfo} />}
+                </>
+              )}
               {contactError && <ErrorMsg text={contactError} />}
             </div>
 
@@ -283,7 +321,7 @@ export default function App() {
                 padding: "16px",
                 fontSize: "16px",
                 fontWeight: 700,
-                backgroundColor: status === "submitting" ? "#3d3d5e" : "#1a1a2e",
+                backgroundColor: isAdminMode ? "#c0392b" : status === "submitting" ? "#3d3d5e" : "#1a1a2e",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "8px",
@@ -292,7 +330,7 @@ export default function App() {
                 transition: "background-color 0.2s",
               }}
             >
-              {status === "submitting" ? t.submitting : t.buttonText}
+              {status === "submitting" ? t.submitting : isAdminMode ? t.adminButtonText : t.buttonText}
             </button>
           </form>
         </div>

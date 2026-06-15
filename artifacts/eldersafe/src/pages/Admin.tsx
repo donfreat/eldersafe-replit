@@ -150,6 +150,28 @@ export default function AdminPage() {
   const dk = lang === "DK";
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const lt = params.get("lt");
+    if (lt) {
+      // Validate the login token via the API
+      fetch(`/api/login?token=${encodeURIComponent(lt)}`)
+        .then((r) => r.json())
+        .then((data: { status?: string; membershipNumber?: string }) => {
+          if (data.status === "approved" && data.membershipNumber === "7777777777") {
+            setLoggedIn(true);
+            localStorage.setItem("adminSession", "ok");
+            window.history.replaceState({}, "", "/admin");
+          } else {
+            setLoggedIn(false);
+            window.history.replaceState({}, "", "/admin");
+          }
+        })
+        .catch(() => {
+          setLoggedIn(false);
+          window.history.replaceState({}, "", "/admin");
+        });
+      return;
+    }
     const stored = localStorage.getItem("adminSession");
     if (stored === "ok") setLoggedIn(true);
   }, []);
