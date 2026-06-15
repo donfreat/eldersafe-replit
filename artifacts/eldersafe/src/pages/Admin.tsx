@@ -75,6 +75,9 @@ const adminTranslations = {
     provisioned: "Provisioneret",
     markReady: "Marker klar",
     sent: "E-mail afsendt",
+    approve: "Godkend",
+    deny: "Afvist",
+    reviewing: "Behandler...",
     error: "Noget gik galt. Prøv igen.",
     signal: "Signal",
     safety: "Sikker",
@@ -118,6 +121,9 @@ const adminTranslations = {
     provisioned: "Provisioned",
     markReady: "Mark ready",
     sent: "Email sent",
+    approve: "Approve",
+    deny: "Deny",
+    reviewing: "Processing...",
     error: "Something went wrong. Try again.",
     signal: "Signal",
     safety: "Safe",
@@ -144,6 +150,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [provisioning, setProvisioning] = useState<string | null>(null);
   const [successId, setSuccessId] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const t = adminTranslations[lang];
@@ -222,6 +229,32 @@ export default function AdminPage() {
     localStorage.removeItem("adminSession");
     setPassword("");
     setLoginError(false);
+  }
+
+  async function reviewMember(membershipNumber: string, action: "accept" | "deny") {
+    setReviewing(membershipNumber);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ membershipNumber, action }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || t.error);
+      } else {
+        setMembers(prev =>
+          prev.map(m =>
+            m.membershipNumber === membershipNumber ? { ...m, status: data.status } : m
+          )
+        );
+      }
+    } catch {
+      setError(t.error);
+    } finally {
+      setReviewing(null);
+    }
   }
 
   async function markReady(membershipNumber: string) {
@@ -377,6 +410,24 @@ export default function AdminPage() {
                       : t.none}
                   </span>
                 </div>
+                {m.status === "pending" && (
+                  <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                    <button
+                      onClick={() => reviewMember(m.membershipNumber, "accept")}
+                      disabled={reviewing === m.membershipNumber}
+                      style={{ flex: 1, padding: "10px", fontSize: 14, fontWeight: 700, background: reviewing === m.membershipNumber ? "#3d5e3d" : "#1a7a4a", color: "#fff", border: "none", borderRadius: 8, cursor: reviewing === m.membershipNumber ? "not-allowed" : "pointer" }}
+                    >
+                      {reviewing === m.membershipNumber ? t.reviewing : t.approve}
+                    </button>
+                    <button
+                      onClick={() => reviewMember(m.membershipNumber, "deny")}
+                      disabled={reviewing === m.membershipNumber}
+                      style={{ flex: 1, padding: "10px", fontSize: 14, fontWeight: 700, background: reviewing === m.membershipNumber ? "#5e3d3d" : "#c0392b", color: "#fff", border: "none", borderRadius: 8, cursor: reviewing === m.membershipNumber ? "not-allowed" : "pointer" }}
+                    >
+                      {reviewing === m.membershipNumber ? t.reviewing : t.deny}
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

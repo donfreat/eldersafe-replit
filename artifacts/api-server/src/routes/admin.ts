@@ -2,7 +2,8 @@ import { Router, type IRouter } from "express";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { db, membersTable, lifeSignalsTable } from "@workspace/db";
-import { sendEmailCredentialsToMember } from "../lib/email";
+import { sendEmailCredentialsToMember, sendApprovalConfirmation, sendProvisioningNotification } from "../lib/email";
+import { provisionEmail } from "../lib/simply";
 
 const router: IRouter = Router();
 
@@ -192,6 +193,90 @@ router.get("/admin/unprovisioned", async (req, res) => {
     );
 
   res.json(rows);
+});
+
+// Admin approve/deny member directly
+router.post("/admin/review", async (req, res) => {
+  const { membershipNumber, action } = req.body as { membershipNumber?: string; action?: string };
+  if (!membershipNumber?.trim() || !["accept", "deny"].includes(action ?? "")) {
+    res.status(400).json({ error: "membershipNumber and action (accept|deny) required" });
+    return;
+  }
+
+  const rows = await db
+    .select()
+    .from(membersTable)
+    .where(eq(membersTable.membershipNumber, membershipNumber.trim()))
+    .limit(1);
+
+  if (rows.length === 0) {
+    res.status(404).json({ error: "Member not found" });
+    return;
+  }
+
+  const member = rows[0];
+  if (member.status !== "pending") {
+    res.status(400).json({ error: "Member is already reviewed" });
+    return;
+  }
+
+  const newStatus = action === "accept" ? "approved" : "denied";
+  const loginToken = newStatus === "approved" ? randomUUID() : null;
+
+  // Provision eldersafe.dk email
+  let elderSafeEmail: string | null = null;
+  let provisionPassword: string | null = null;
+  if (newStatus === "approved") {
+    try {
+      const provision = await provisionEmail(member.membershipNumber);
+      elderSafeEmail = provision.email;
+      provisionPassword = provision.password;
+    } catch (err) {
+      req.log.error(err, "Email provisioning failed during admin review");
+    }
+  }
+
+  await db
+    .update(membersTable)
+    .set({
+      status: newStatus,
+      reviewedAt: new Date(),
+      ...(loginToken ? { loginToken } : {}),
+      ...(elderSafeEmail ? { elderSafeEmail } : {}),
+      ...(provisionPassword ? { emailPassword: provisionPassword } : {}),
+      ...(newStatus === "approved" ? { walletSatoshis: 5000 } : {}),
+    })
+    .where(eq(membersTable.membershipNumber, member.membershipNumber));
+
+  // Send approval confirmation
+  if (newStatus === "approved" && loginToken && member.contact.includes("@")) {
+    try {
+      await sendApprovalConfirmation({
+        contact: member.contact,
+        lang: member.lang ?? "DK",
+        loginToken,
+        baseUrl: getBaseUrl(req),
+      });
+    } catch (err) {
+      req.log.error(err, "Failed to send approval confirmation");
+    }
+  }
+
+  // Notify admin of manual provisioning
+  if (newStatus === "approved" && elderSafeEmail && provisionPassword && !member.emailProvisioned) {
+    try {
+      await sendProvisioningNotification({
+        membershipNumber: member.membershipNumber,
+        elderSafeEmail,
+        password: provisionPassword,
+        memberContact: member.contact,
+      });
+    } catch (err) {
+      req.log.error(err, "Failed to send provisioning notification");
+    }
+  }
+
+  res.json({ success: true, status: newStatus, membershipNumber: member.membershipNumber });
 });
 
 // Mark member email as provisioned and send credentials
