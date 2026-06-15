@@ -94,10 +94,19 @@ router.get("/review", async (req, res) => {
 
   const newStatus = action === "accept" ? "approved" : "denied";
   const loginToken = newStatus === "approved" ? randomUUID() : null;
+  const elderSafeEmail = newStatus === "approved"
+    ? `${member.membershipNumber.toLowerCase().replace(/[^a-z0-9]/g, "")}@eldersafe.dk`
+    : null;
 
   await db
     .update(membersTable)
-    .set({ status: newStatus, reviewedAt: new Date(), ...(loginToken ? { loginToken } : {}) })
+    .set({
+      status: newStatus,
+      reviewedAt: new Date(),
+      ...(loginToken ? { loginToken } : {}),
+      ...(elderSafeEmail ? { elderSafeEmail } : {}),
+      ...(newStatus === "approved" ? { walletSatoshis: 5000 } : {}),
+    })
     .where(eq(membersTable.reviewToken, token));
 
   if (newStatus === "approved" && loginToken) {

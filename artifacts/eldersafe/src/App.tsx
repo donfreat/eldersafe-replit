@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import elderSafeLogo from "@assets/ElderSafe_Big_1781443130623.png";
+import Dashboard from "./pages/Dashboard";
 
 const translations = {
   DK: {
@@ -106,6 +107,7 @@ export default function App() {
   const [memberError, setMemberError] = useState("");
   const [contactError, setContactError] = useState("");
   const [status, setStatus] = useState<SubmitStatus>("idle");
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
   const popupRef = useRef<HTMLDivElement>(null);
 
   const t = translations[lang];
@@ -120,6 +122,7 @@ export default function App() {
       .then((data: { status?: string; membershipNumber?: string }) => {
         if (data.status === "approved" && data.membershipNumber) {
           setMemberId(data.membershipNumber);
+          setSessionToken(lt);
           setStatus("approved");
         }
       })
@@ -186,6 +189,10 @@ export default function App() {
     setMemberError("");
     setContactError("");
   };
+
+  if (status === "approved" && sessionToken) {
+    return <Dashboard token={sessionToken} lang={lang} onLogout={reset} />;
+  }
 
   if (status === "approved") {
     return <ApprovedScreen lang={lang} memberId={memberId} />;
