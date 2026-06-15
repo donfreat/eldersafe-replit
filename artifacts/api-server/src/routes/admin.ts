@@ -318,9 +318,24 @@ router.post("/admin/provision-email", async (req, res) => {
     return;
   }
 
-  if (!member.elderSafeEmail || !member.emailPassword) {
-    res.status(400).json({ error: "No email credentials stored for this member" });
-    return;
+  // If email credentials are missing, provision them now via Simply.com
+  let elderSafeEmail = member.elderSafeEmail;
+  let emailPassword = member.emailPassword;
+
+  if (!elderSafeEmail || !emailPassword) {
+    try {
+      const provision = await provisionEmail(member.membershipNumber);
+      elderSafeEmail = provision.email;
+      emailPassword = provision.password;
+      await db
+        .update(membersTable)
+        .set({ elderSafeEmail, emailPassword })
+        .where(eq(membersTable.membershipNumber, member.membershipNumber));
+    } catch (err) {
+      req.log.error(err, "Email provisioning failed in provision-email endpoint");
+      res.status(500).json({ error: "Failed to provision email credentials" });
+      return;
+    }
   }
 
   // Mark as provisioned
@@ -333,8 +348,8 @@ router.post("/admin/provision-email", async (req, res) => {
   if (member.loginToken) {
     try {
       await sendEmailCredentialsToMember({
-        elderSafeEmail: member.elderSafeEmail,
-        password: member.emailPassword,
+        elderSafeEmail: elderSafeEmail!,
+        password: emailPassword!,
         lang: member.lang ?? "DK",
         loginToken: member.loginToken,
         baseUrl: getBaseUrl(req),
