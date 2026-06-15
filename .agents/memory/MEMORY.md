@@ -1,0 +1,1 @@
+- [ElderSafe two apps](eldersafe-two-apps.md) — eldersafe.cloud is a separate Python/gunicorn app, NOT our Replit app; "mockup" screenshots come from it. Apps kept separate.
