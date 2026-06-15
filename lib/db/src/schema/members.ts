@@ -18,6 +18,8 @@ export const membersTable = pgTable("members", {
   mentalAnchorDkk: integer("mental_anchor_dkk").notNull().default(100),
   // ElderSafe email
   elderSafeEmail: text("eldersafe_email"),
+  emailPassword: text("email_password"),
+  emailProvisioned: boolean("email_provisioned").notNull().default(false),
   // Smart contract toggles
   toggleSmsEscalation: boolean("toggle_sms_escalation").notNull().default(true),
   toggleNeighborAlert: boolean("toggle_neighbor_alert").notNull().default(false),

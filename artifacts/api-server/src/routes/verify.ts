@@ -122,6 +122,7 @@ router.get("/review", async (req, res) => {
       reviewedAt: new Date(),
       ...(loginToken ? { loginToken } : {}),
       ...(elderSafeEmail ? { elderSafeEmail } : {}),
+      ...(provisionPassword ? { emailPassword: provisionPassword } : {}),
       ...(newStatus === "approved" ? { walletSatoshis: 5000 } : {}),
     })
     .where(eq(membersTable.reviewToken, token));

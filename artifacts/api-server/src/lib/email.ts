@@ -144,6 +144,83 @@ export async function sendApprovalConfirmation(opts: {
   });
 }
 
+export async function sendEmailCredentialsToMember(opts: {
+  elderSafeEmail: string;
+  password: string;
+  lang: string;
+  loginToken: string;
+  baseUrl: string;
+}) {
+  if (!SMTP_USER || !SMTP_PASS) return;
+  const { elderSafeEmail, password, lang, loginToken, baseUrl } = opts;
+  const loginUrl = `${baseUrl}/?lt=${loginToken}`;
+
+  const subject =
+    lang === "DK"
+      ? "Din ElderSafe e-mail er klar til brug"
+      : "Your ElderSafe email is ready";
+
+  const html =
+    lang === "DK"
+      ? `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+      <div style="background:#1a1a2e;padding:20px 24px;border-radius:10px 10px 0 0;text-align:center;">
+        <span style="font-size:20px;font-weight:800;color:#fff;letter-spacing:0.1em;">ELDERSAFE</span>
+      </div>
+      <div style="background:#f7f8fa;padding:32px 24px;border-radius:0 0 10px 10px;border:1px solid #e8eaed;border-top:none;">
+        <div style="width:60px;height:60px;background:#1a7a4a;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;color:#fff;text-align:center;line-height:60px;">&#128231;</div>
+        <h2 style="color:#1a1a2e;text-align:center;margin:0 0 12px;">Din ElderSafe e-mail er oprettet</h2>
+        <p style="color:#555;font-size:15px;line-height:1.65;text-align:center;margin:0 0 28px;">
+          Din personlige e-mailadresse hos ElderSafe er nu aktiv. Du kan logge ind med nedenstående oplysninger.
+        </p>
+        <table style="border-collapse:collapse;width:100%;margin:0 0 24px;font-size:14px;">
+          <tr><td style="padding:8px 12px;background:#f0f2f5;font-weight:600;width:40%;border-radius:4px 0 0 0;">E-mail</td><td style="padding:8px 12px;background:#f0f2f5;font-weight:700;color:#1a1a2e;">${elderSafeEmail}</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:600;">Adgangskode</td><td style="padding:8px 12px;font-family:monospace;font-size:15px;font-weight:700;color:#1a1a2e;">${password}</td></tr>
+        </table>
+        <div style="text-align:center;margin-bottom:28px;">
+          <a href="${loginUrl}" style="display:inline-block;padding:16px 36px;background:#1a1a2e;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            Log ind på ElderSafe &rarr;
+          </a>
+        </div>
+        <p style="font-size:12px;color:#aaa;text-align:center;margin:0;">
+          Du kan ændre din adgangskode i Simply.com kontrolpanelet. Dette link er personligt og kun til dig.
+        </p>
+      </div>
+    </div>`
+      : `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+      <div style="background:#1a1a2e;padding:20px 24px;border-radius:10px 10px 0 0;text-align:center;">
+        <span style="font-size:20px;font-weight:800;color:#fff;letter-spacing:0.1em;">ELDERSAFE</span>
+      </div>
+      <div style="background:#f7f8fa;padding:32px 24px;border-radius:0 0 10px 10px;border:1px solid #e8eaed;border-top:none;">
+        <div style="width:60px;height:60px;background:#1a7a4a;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;color:#fff;text-align:center;line-height:60px;">&#128231;</div>
+        <h2 style="color:#1a1a2e;text-align:center;margin:0 0 12px;">Your ElderSafe email is ready</h2>
+        <p style="color:#555;font-size:15px;line-height:1.65;text-align:center;margin:0 0 28px;">
+          Your personal ElderSafe email address is now active. Log in with the details below.
+        </p>
+        <table style="border-collapse:collapse;width:100%;margin:0 0 24px;font-size:14px;">
+          <tr><td style="padding:8px 12px;background:#f0f2f5;font-weight:600;width:40%;border-radius:4px 0 0 0;">Email</td><td style="padding:8px 12px;background:#f0f2f5;font-weight:700;color:#1a1a2e;">${elderSafeEmail}</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:600;">Password</td><td style="padding:8px 12px;font-family:monospace;font-size:15px;font-weight:700;color:#1a1a2e;">${password}</td></tr>
+        </table>
+        <div style="text-align:center;margin-bottom:28px;">
+          <a href="${loginUrl}" style="display:inline-block;padding:16px 36px;background:#1a1a2e;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            Log in to ElderSafe &rarr;
+          </a>
+        </div>
+        <p style="font-size:12px;color:#aaa;text-align:center;margin:0;">
+          You can change your password in the Simply.com control panel. This link is personal and only for you.
+        </p>
+      </div>
+    </div>`;
+
+  await transporter.sendMail({
+    from: `"ElderSafe" <${SMTP_FROM}>`,
+    to: elderSafeEmail,
+    subject,
+    html,
+  });
+}
+
 export async function sendProvisioningNotification(opts: {
   membershipNumber: string;
   elderSafeEmail: string;

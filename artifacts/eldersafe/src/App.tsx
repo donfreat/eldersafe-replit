@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import elderSafeLogo from "@assets/ElderSafe_Big_1781443130623.png";
 import Dashboard from "./pages/Dashboard";
+import AdminPage from "./pages/Admin";
 
 const translations = {
   DK: {
@@ -99,6 +100,10 @@ type Lang = "DK" | "EN";
 type Popup = "member" | "contact" | null;
 type SubmitStatus = "idle" | "submitting" | "new" | "pending" | "approved" | "denied" | "error";
 
+function isAdminRoute() {
+  return window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/");
+}
+
 export default function App() {
   const [lang, setLang] = useState<Lang>("DK");
   const [memberId, setMemberId] = useState("");
@@ -109,6 +114,10 @@ export default function App() {
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+
+  if (isAdminRoute()) {
+    return <AdminPage />;
+  }
 
   const t = translations[lang];
 
