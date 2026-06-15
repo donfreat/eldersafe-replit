@@ -17,6 +17,12 @@ function getBaseUrl(req: Parameters<Parameters<IRouter["post"]>[1]>[0]): string 
   return `${req.protocol}://${req.get("host")}`;
 }
 
+function isValidContact(contact: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const mobileRegex = /^\+45\d{8}$/;
+  return emailRegex.test(contact) || mobileRegex.test(contact);
+}
+
 router.post("/verify", async (req, res) => {
   const { membershipNumber, contact, lang } = req.body as {
     membershipNumber?: string;
@@ -26,6 +32,11 @@ router.post("/verify", async (req, res) => {
 
   if (!membershipNumber?.trim() || !contact?.trim()) {
     res.status(400).json({ error: "Both fields are required" });
+    return;
+  }
+
+  if (!isValidContact(contact.trim())) {
+    res.status(400).json({ error: "Invalid contact format" });
     return;
   }
 

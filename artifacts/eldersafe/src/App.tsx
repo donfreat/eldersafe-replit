@@ -25,6 +25,7 @@ const translations = {
     errorBothRequired: "Udfyld venligst begge felter.",
     errorMemberRequired: "Indtast dit medlemsnummer.",
     errorContactRequired: "Indtast din e-mail eller dit mobilnummer.",
+    errorInvalidContact: "Indtast en gyldig e-mail eller et +45 mobilnummer.",
     errorAdminPasswordRequired: "Indtast admin adgangskode.",
     submitting: "Sender...",
     newTitle: "Tak for din registrering",
@@ -73,6 +74,7 @@ const translations = {
     errorBothRequired: "Please fill in both fields.",
     errorMemberRequired: "Please enter your membership number.",
     errorContactRequired: "Please enter your email or mobile number.",
+    errorInvalidContact: "Please enter a valid email or a +45 mobile number.",
     errorAdminPasswordRequired: "Please enter admin password.",
     submitting: "Sending...",
     newTitle: "Thank you for registering",
@@ -110,6 +112,14 @@ type SubmitStatus = "idle" | "submitting" | "new" | "pending" | "approved" | "de
 
 function isAdminRoute() {
   return window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/");
+}
+
+function isValidContact(contact: string): boolean {
+  // Email regex
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // Danish mobile number: +45 followed by 8 digits (e.g., +4512345678)
+  const mobileRegex = /^\+45\d{8}$/;
+  return emailRegex.test(contact) || mobileRegex.test(contact);
 }
 
 export default function App() {
@@ -172,6 +182,9 @@ export default function App() {
     }
     if (!contact.trim()) {
       setContactError(isAdminMode ? t.errorAdminPasswordRequired : t.errorContactRequired);
+      valid = false;
+    } else if (!isAdminMode && !isValidContact(contact.trim())) {
+      setContactError(t.errorInvalidContact);
       valid = false;
     } else {
       setContactError("");
