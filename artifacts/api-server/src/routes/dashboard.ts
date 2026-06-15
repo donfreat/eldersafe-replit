@@ -33,6 +33,11 @@ router.get("/dashboard", async (req, res) => {
 
   const latestStats = stats[0] ?? { aktive: 0, frivillige: 0, distrikter: 0, fetchedAt: null };
 
+  const lastSignal = member.lastSignalAt;
+  const hasCheckedIn = lastSignal
+    ? new Date(lastSignal).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
+    : false;
+
   res.json({
     membershipNumber: member.membershipNumber,
     elderSafeEmail: member.elderSafeEmail ?? `${member.membershipNumber}@eldersafe.dk`,
@@ -42,6 +47,9 @@ router.get("/dashboard", async (req, res) => {
     invitationsLeft: member.invitationsLeft,
     toggleSmsEscalation: member.toggleSmsEscalation,
     toggleNeighborAlert: member.toggleNeighborAlert,
+    hasCheckedIn,
+    currentStreak: member.currentStreak,
+    totalSignals: member.totalSignals,
     stats: {
       aktive: latestStats.aktive,
       frivillige: latestStats.frivillige,

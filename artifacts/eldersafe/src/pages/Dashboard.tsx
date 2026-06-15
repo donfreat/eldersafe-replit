@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import elderSafeLogo from "@assets/ElderSafe_Big_1781443130623.png";
+import CheckIn from "./CheckIn";
 
 type Lang = "DK" | "EN";
 
@@ -12,6 +13,9 @@ interface DashboardData {
   invitationsLeft: number;
   toggleSmsEscalation: boolean;
   toggleNeighborAlert: boolean;
+  hasCheckedIn: boolean;
+  currentStreak: number;
+  totalSignals: number;
   stats: {
     aktive: number;
     frivillige: number;
@@ -37,6 +41,7 @@ export default function Dashboard({ token, lang, onLogout }: { token: string; la
   const [bsvUsd, setBsvUsd] = useState(11.55);
   const [clock, setClock] = useState(() => new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [showCheckIn, setShowCheckIn] = useState(false);
 
   const dk = lang === "DK";
 
@@ -106,17 +111,54 @@ export default function Dashboard({ token, lang, onLogout }: { token: string; la
         </div>
       </div>
 
+      {/* Check-in overlay */}
+      {showCheckIn && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 50, background: "#fff" }}>
+          <CheckIn
+            token={token}
+            lang={lang}
+            onComplete={() => { setShowCheckIn(false); fetchData(); }}
+            onCancel={() => setShowCheckIn(false)}
+          />
+        </div>
+      )}
+
       <div style={{ flex: 1, padding: "12px 12px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
 
         {/* Life Signal banner */}
-        <div style={{ background: "#fefce8", border: "1px solid #fde68a", borderRadius: 10, padding: "12px 14px", display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 20 }}>⚠️</span>
+        <div style={{
+          background: data?.hasCheckedIn ? "#ecfdf5" : "#fefce8",
+          border: `1px solid ${data?.hasCheckedIn ? "#a7f3d0" : "#fde68a"}`,
+          borderRadius: 10, padding: "12px 14px", display: "flex", alignItems: "center", gap: 10
+        }}>
+          <span style={{ fontSize: 20 }}>{data?.hasCheckedIn ? "✅" : "⚠️"}</span>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 14, color: "#92400e" }}>{dk ? "Mangler livstegn" : "Missing life signal"}</div>
-            <div style={{ fontSize: 12, color: "#a16207" }}>{dk ? "Afgiv dit daglige signal nu." : "Submit your daily signal now."}</div>
+            <div style={{ fontWeight: 700, fontSize: 14, color: data?.hasCheckedIn ? "#065f46" : "#92400e" }}>
+              {data?.hasCheckedIn
+                ? (dk ? "Livstegn modtaget" : "Life signal received")
+                : (dk ? "Mangler livstegn" : "Missing life signal")}
+            </div>
+            <div style={{ fontSize: 12, color: data?.hasCheckedIn ? "#059669" : "#a16207" }}>
+              {data?.hasCheckedIn
+                ? (dk ? `Streak: ${data.currentStreak} dag${data.currentStreak > 1 ? "e" : ""}` : `Streak: ${data.currentStreak} day${data.currentStreak > 1 ? "s" : ""}`)
+                : (dk ? "Afgiv dit daglige signal nu." : "Submit your daily signal now.")}
+            </div>
           </div>
-          <button style={{ background: "#1a1a2e", color: "#fff", border: "none", borderRadius: 6, padding: "8px 14px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
-            {dk ? "Start" : "Start"}
+          <button
+            onClick={() => setShowCheckIn(true)}
+            disabled={data?.hasCheckedIn}
+            style={{
+              background: data?.hasCheckedIn ? "#d1fae5" : "#1a1a2e",
+              color: data?.hasCheckedIn ? "#065f46" : "#fff",
+              border: "none",
+              borderRadius: 6,
+              padding: "8px 14px",
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: data?.hasCheckedIn ? "default" : "pointer",
+            }}
+          >
+            {data?.hasCheckedIn ? (dk ? "Done" : "Done") : (dk ? "Start" : "Start")}
           </button>
         </div>
 

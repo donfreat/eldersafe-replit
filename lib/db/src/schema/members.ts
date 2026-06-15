@@ -25,8 +25,25 @@ export const membersTable = pgTable("members", {
   toggleNeighborAlert: boolean("toggle_neighbor_alert").notNull().default(false),
   // Invitations
   invitationsLeft: integer("invitations_left").notNull().default(1),
+  // Life signal tracking
+  lastSignalAt: timestamp("last_signal_at", { withTimezone: true }),
+  currentStreak: integer("current_streak").notNull().default(0),
+  longestStreak: integer("longest_streak").notNull().default(0),
+  totalSignals: integer("total_signals").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+});
+
+export const lifeSignalsTable = pgTable("life_signals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  memberId: uuid("member_id").notNull(),
+  signalAt: timestamp("signal_at", { withTimezone: true }).notNull().defaultNow(),
+  safetyAnswer: boolean("safety_answer").notNull(),
+  crisisTriggered: boolean("crisis_triggered").notNull().default(false),
+  surveyQuestion: text("survey_question"),
+  surveyAnswer: text("survey_answer"),
+  surveyBonusSat: integer("survey_bonus_sat").notNull().default(0),
+  streakDay: integer("streak_day").notNull().default(1),
 });
 
 export const aeldresagenStatsTable = pgTable("aeldresagen_stats", {
@@ -48,3 +65,4 @@ export const insertMemberSchema = createInsertSchema(membersTable).omit({
 export type InsertMember = z.infer<typeof insertMemberSchema>;
 export type Member = typeof membersTable.$inferSelect;
 export type AeldresagenStats = typeof aeldresagenStatsTable.$inferSelect;
+export type LifeSignal = typeof lifeSignalsTable.$inferSelect;
