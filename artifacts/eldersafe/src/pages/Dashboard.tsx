@@ -35,7 +35,8 @@ function satoshisToDkk(sats: number, bsvDkk: number) {
   return ((sats / SATOSHIS_PER_BSV) * bsvDkk).toFixed(2);
 }
 
-export default function Dashboard({ token, lang, onLogout }: { token: string; lang: Lang; onLogout: () => void }) {
+export default function Dashboard({ token, lang: initialLang, onLogout }: { token: string; lang: Lang; onLogout: () => void }) {
+  const [lang, setLang] = useState<Lang>(initialLang);
   const [data, setData] = useState<DashboardData | null>(null);
   const [bsvDkk, setBsvDkk] = useState(BSV_DKK_FALLBACK);
   const [bsvUsd, setBsvUsd] = useState(11.55);
@@ -106,7 +107,7 @@ export default function Dashboard({ token, lang, onLogout }: { token: string; la
         <img src={elderSafeLogo} alt="ElderSafe" style={{ height: 32, objectFit: "contain" }} />
         <div style={{ display: "flex", gap: 2 }}>
           {(["DK", "EN"] as Lang[]).map(l => (
-            <span key={l} style={{ padding: "3px 8px", fontSize: 11, fontWeight: 600, border: `1.5px solid ${lang === l ? "#c0392b" : "#d0d0d0"}`, borderRadius: l === "DK" ? "4px 0 0 4px" : "0 4px 4px 0", color: lang === l ? "#c0392b" : "#888", background: "#fff" }}>{l}</span>
+            <button key={l} onClick={() => setLang(l)} style={{ padding: "3px 8px", fontSize: 11, fontWeight: 600, border: `1.5px solid ${lang === l ? "#c0392b" : "#d0d0d0"}`, borderRadius: l === "DK" ? "4px 0 0 4px" : "0 4px 4px 0", color: lang === l ? "#c0392b" : "#888", background: "#fff", cursor: "pointer" }}>{l}</button>
           ))}
         </div>
       </div>
