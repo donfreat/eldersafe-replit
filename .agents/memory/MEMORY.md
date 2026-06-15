@@ -1,1 +1,2 @@
 - [ElderSafe two apps](eldersafe-two-apps.md) — eldersafe.cloud is a separate Python/gunicorn app, NOT our Replit app; "mockup" screenshots come from it. Apps kept separate.
+- [ElderSafe roles](eldersafe-roles.md) — membership 7777777777 is the admin account; user says "as Admin"/"as User" per request; admin features deferred.
