@@ -226,7 +226,12 @@ export default function Dashboard({ token, lang, onLogout }: { token: string; la
 
         {/* Footer */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 2px" }}>
-          <span style={{ fontSize: 12, color: "#aaa" }}>ElderSafe Engine v3.2</span>
+          <div style={{ display: "flex", gap: 16 }}>
+            <a href="/knowledge" style={{ fontSize: 13, color: "#aaa", textDecoration: "none" }}>
+              {dk ? "Viden" : "Knowledge"}
+            </a>
+            <a href="/faq" style={{ fontSize: 13, color: "#aaa", textDecoration: "none" }}>FAQ</a>
+          </div>
           <button onClick={onLogout} style={{ background: "none", border: "none", fontSize: 13, fontWeight: 700, color: "#c0392b", cursor: "pointer" }}>
             {dk ? "Log ud fra ID" : "Sign out"}
           </button>
