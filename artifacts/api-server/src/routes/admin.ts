@@ -1,9 +1,11 @@
 import { Router, type IRouter } from "express";
-import { eq, and } from "drizzle-orm";
-import { db, membersTable } from "@workspace/db";
+import { eq, and, desc, sql } from "drizzle-orm";
+import { db, membersTable, lifeSignalsTable } from "@workspace/db";
 import { sendEmailCredentialsToMember } from "../lib/email";
 
 const router: IRouter = Router();
+
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "eldersafe2026";
 
 function getBaseUrl(req: Parameters<Parameters<IRouter["post"]>[1]>[0]): string {
   const forwardedHost = req.get("x-forwarded-host");
@@ -12,6 +14,113 @@ function getBaseUrl(req: Parameters<Parameters<IRouter["post"]>[1]>[0]): string 
   }
   return `${req.protocol}://${req.get("host")}`;
 }
+
+function isToday(date: Date | string | null): boolean {
+  if (!date) return false;
+  const d = new Date(date);
+  const now = new Date();
+  return (
+    d.getUTCFullYear() === now.getUTCFullYear() &&
+    d.getUTCMonth() === now.getUTCMonth() &&
+    d.getUTCDate() === now.getUTCDate()
+  );
+}
+
+function isYesterday(date: Date | string | null): boolean {
+  if (!date) return false;
+  const d = new Date(date);
+  const yesterday = new Date();
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  yesterday.setUTCHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  return d.getTime() >= yesterday.getTime() && d.getTime() < today.getTime();
+}
+
+// Simple admin auth
+router.post("/admin/auth", async (req, res) => {
+  const { password } = req.body as { password?: string };
+  if (password === ADMIN_PASSWORD) {
+    res.json({ ok: true, token: "admin" });
+  } else {
+    res.status(401).json({ error: "Invalid password" });
+  }
+});
+
+// High-level stats
+router.get("/admin/stats", async (req, res) => {
+  const all = await db.select().from(membersTable);
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+
+  const total = all.length;
+  const pending = all.filter(m => m.status === "pending").length;
+  const approved = all.filter(m => m.status === "approved").length;
+  const denied = all.filter(m => m.status === "denied").length;
+  const checkinsToday = all.filter(m => isToday(m.lastSignalAt)).length;
+  const unprovisioned = all.filter(m => m.status === "approved" && !m.emailProvisioned).length;
+
+  res.json({ total, pending, approved, denied, checkinsToday, unprovisioned });
+});
+
+// All members with check-in status
+router.get("/admin/members", async (req, res) => {
+  const rows = await db
+    .select()
+    .from(membersTable)
+    .orderBy(desc(membersTable.createdAt));
+
+  const enriched = rows.map(m => ({
+    ...m,
+    lastSignalStatus: isToday(m.lastSignalAt)
+      ? "today"
+      : isYesterday(m.lastSignalAt)
+      ? "yesterday"
+      : m.lastSignalAt
+      ? "missed"
+      : "none",
+    daysSinceSignal: m.lastSignalAt
+      ? Math.floor((new Date().getTime() - new Date(m.lastSignalAt).getTime()) / (1000 * 60 * 60 * 24))
+      : null,
+  }));
+
+  res.json(enriched);
+});
+
+// Recent life signals (last 7 days)
+router.get("/admin/checkins", async (req, res) => {
+  const since = new Date();
+  since.setUTCDate(since.getUTCDate() - 7);
+  since.setUTCHours(0, 0, 0, 0);
+
+  const rows = await db
+    .select()
+    .from(lifeSignalsTable)
+    .where(sql`${lifeSignalsTable.signalAt} >= ${since}`)
+    .orderBy(desc(lifeSignalsTable.signalAt));
+
+  res.json(rows);
+});
+
+// Crisis alerts (last 30 days)
+router.get("/admin/crisis", async (req, res) => {
+  const since = new Date();
+  since.setUTCDate(since.getUTCDate() - 30);
+  since.setUTCHours(0, 0, 0, 0);
+
+  const rows = await db
+    .select()
+    .from(lifeSignalsTable)
+    .where(
+      and(
+        eq(lifeSignalsTable.crisisTriggered, true),
+        sql`${lifeSignalsTable.signalAt} >= ${since}`
+      )
+    )
+    .orderBy(desc(lifeSignalsTable.signalAt));
+
+  res.json(rows);
+});
 
 // List approved members whose email is not yet provisioned
 router.get("/admin/unprovisioned", async (req, res) => {
