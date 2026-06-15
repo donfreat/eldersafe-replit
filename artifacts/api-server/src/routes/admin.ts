@@ -362,4 +362,36 @@ router.post("/admin/provision-email", async (req, res) => {
   res.json({ success: true, membershipNumber: member.membershipNumber });
 });
 
+// Delete a member permanently
+router.delete("/admin/members/:membershipNumber", async (req, res) => {
+  const { membershipNumber } = req.params;
+  if (!membershipNumber?.trim()) {
+    res.status(400).json({ error: "membershipNumber is required" });
+    return;
+  }
+
+  const rows = await db
+    .select({ id: membersTable.id })
+    .from(membersTable)
+    .where(eq(membersTable.membershipNumber, membershipNumber.trim()))
+    .limit(1);
+
+  if (rows.length === 0) {
+    res.status(404).json({ error: "Member not found" });
+    return;
+  }
+
+  // Delete life signals first (FK constraint), then member
+  await db
+    .delete(lifeSignalsTable)
+    .where(eq(lifeSignalsTable.memberId, rows[0].id));
+
+  await db
+    .delete(membersTable)
+    .where(eq(membersTable.membershipNumber, membershipNumber.trim()));
+
+  req.log.info({ membershipNumber }, "Member deleted by admin");
+  res.json({ success: true, membershipNumber });
+});
+
 export default router;

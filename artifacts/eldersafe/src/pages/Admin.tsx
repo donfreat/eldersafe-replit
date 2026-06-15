@@ -78,6 +78,11 @@ const adminTranslations = {
     approve: "Godkend",
     deny: "Afvist",
     reviewing: "Behandler...",
+    delete: "Slet",
+    deleteConfirm: "Bekræft sletning",
+    deleteConfirmMsg: "Er du sikker? Dette kan ikke fortrydes.",
+    deleting: "Sletter...",
+    cancelDelete: "Annuller",
     error: "Noget gik galt. Prøv igen.",
     signal: "Signal",
     safety: "Sikker",
@@ -131,6 +136,11 @@ const adminTranslations = {
     survey: "Survey",
     bonus: "Bonus",
     empty: "No members waiting for email provisioning.",
+    delete: "Delete",
+    deleteConfirm: "Confirm deletion",
+    deleteConfirmMsg: "Are you sure? This cannot be undone.",
+    deleting: "Deleting...",
+    cancelDelete: "Cancel",
   },
 };
 
@@ -151,6 +161,8 @@ export default function AdminPage() {
   const [provisioning, setProvisioning] = useState<string | null>(null);
   const [successId, setSuccessId] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const t = adminTranslations[lang];
@@ -278,6 +290,28 @@ export default function AdminPage() {
       setError(t.error);
     } finally {
       setProvisioning(null);
+    }
+  }
+
+  async function deleteMember(membershipNumber: string) {
+    setDeleting(membershipNumber);
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/members/${encodeURIComponent(membershipNumber)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || t.error);
+      } else {
+        setMembers(prev => prev.filter(m => m.membershipNumber !== membershipNumber));
+        setStats(prev => prev ? { ...prev, total: prev.total - 1 } : prev);
+      }
+    } catch {
+      setError(t.error);
+    } finally {
+      setDeleting(null);
+      setDeleteConfirm(null);
     }
   }
 
@@ -425,6 +459,37 @@ export default function AdminPage() {
                       style={{ flex: 1, padding: "10px", fontSize: 14, fontWeight: 700, background: reviewing === m.membershipNumber ? "#5e3d3d" : "#c0392b", color: "#fff", border: "none", borderRadius: 8, cursor: reviewing === m.membershipNumber ? "not-allowed" : "pointer" }}
                     >
                       {reviewing === m.membershipNumber ? t.reviewing : t.deny}
+                    </button>
+                  </div>
+                )}
+                {/* Delete row */}
+                {deleteConfirm === m.membershipNumber ? (
+                  <div style={{ marginTop: 10, background: "#fff5f5", border: "1px solid #fca5a5", borderRadius: 8, padding: "10px 12px" }}>
+                    <p style={{ margin: "0 0 8px", fontSize: 12, color: "#7f1d1d", fontWeight: 600 }}>{t.deleteConfirmMsg}</p>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button
+                        onClick={() => deleteMember(m.membershipNumber)}
+                        disabled={deleting === m.membershipNumber}
+                        style={{ flex: 1, padding: "8px", fontSize: 13, fontWeight: 700, background: deleting === m.membershipNumber ? "#9b1c1c" : "#c0392b", color: "#fff", border: "none", borderRadius: 6, cursor: deleting === m.membershipNumber ? "not-allowed" : "pointer" }}
+                      >
+                        {deleting === m.membershipNumber ? t.deleting : t.deleteConfirm}
+                      </button>
+                      <button
+                        onClick={() => setDeleteConfirm(null)}
+                        disabled={deleting === m.membershipNumber}
+                        style={{ flex: 1, padding: "8px", fontSize: 13, fontWeight: 600, background: "#fff", color: "#444", border: "1px solid #d1d5db", borderRadius: 6, cursor: "pointer" }}
+                      >
+                        {t.cancelDelete}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                    <button
+                      onClick={() => setDeleteConfirm(m.membershipNumber)}
+                      style={{ padding: "5px 12px", fontSize: 11, fontWeight: 600, background: "none", color: "#9ca3af", border: "1px solid #e5e7eb", borderRadius: 6, cursor: "pointer" }}
+                    >
+                      🗑 {t.delete}
                     </button>
                   </div>
                 )}
