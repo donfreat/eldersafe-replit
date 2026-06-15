@@ -152,10 +152,35 @@ export default function App() {
           setMemberId(data.membershipNumber);
           setSessionToken(lt);
           setStatus("approved");
+          // Notify any other open tabs (e.g. the pending screen) so they auto-update
+          localStorage.setItem("eldersafe_lt", lt);
         }
       })
       .catch(() => {});
   }, []);
+
+  // When this tab is on the pending/new screen, listen for a magic-link login
+  // completed in another tab and auto-transition to the dashboard.
+  useEffect(() => {
+    if (status !== "new" && status !== "pending") return;
+    const handler = (e: StorageEvent) => {
+      if (e.key !== "eldersafe_lt" || !e.newValue) return;
+      const token = e.newValue;
+      localStorage.removeItem("eldersafe_lt");
+      fetch(`/api/login?token=${encodeURIComponent(token)}`)
+        .then((r) => r.json())
+        .then((data: { status?: string; membershipNumber?: string }) => {
+          if (data.status === "approved" && data.membershipNumber) {
+            setMemberId(data.membershipNumber);
+            setSessionToken(token);
+            setStatus("approved");
+          }
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("storage", handler);
+    return () => window.removeEventListener("storage", handler);
+  }, [status]);
 
   const togglePopup = (id: Popup) => {
     setOpenPopup((prev) => (prev === id ? null : id));
