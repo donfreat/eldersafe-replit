@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "postgresql-16"]
 
 [deployment]
 router = "application"
@@ -39,3 +39,6 @@ SMTP_PORT = "587"
 SMTP_USER = "info@eldersafe.cloud"
 SMTP_FROM = "info@eldersafe.cloud"
 ADMIN_EMAIL = "donfre@protonmail.com"
+
+[nix]
+channel = "stable-25_05"
