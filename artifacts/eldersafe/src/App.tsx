@@ -197,8 +197,8 @@ export default function App() {
     if (!validate()) return;
     setStatus("submitting");
     try {
-      if (isAdminMode) {
-        // Admin login flow
+      if (isAdminMode && !isValidContact(contact.trim())) {
+        // Admin login flow (contact is a password, not an email/phone)
         const res = await fetch("/api/admin/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -309,7 +309,7 @@ export default function App() {
 
             <div style={{ position: "relative" }}>
               <input
-                type={isAdminMode ? "password" : "text"}
+                type="text"
                 placeholder={isAdminMode ? t.adminPasswordPlaceholder : t.contactPlaceholder}
                 value={contact}
                 onChange={(e) => { setContact(e.target.value); if (contactError) setContactError(""); }}
