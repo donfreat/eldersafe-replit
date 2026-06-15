@@ -39,6 +39,8 @@ SMTP_PORT = "587"
 SMTP_USER = "info@eldersafe.cloud"
 SMTP_FROM = "info@eldersafe.cloud"
 ADMIN_EMAIL = "donfre@protonmail.com"
+SIMPLY_ACCOUNT = "S555267"
+SIMPLY_DOMAIN = "eldersafe.dk"
 
 [nix]
 channel = "stable-25_05"
