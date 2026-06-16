@@ -13,4 +13,13 @@
     color: #1a1a2e;
     -webkit-font-smoothing: antialiased;
   }
+
+  /* Hide Replit preview widgets / feedback icon */
+  [class*="replit-feedback"],
+  [id*="replit-feedback"],
+  .replit-widget,
+  [aria-label="feedback"],
+  [data-testid="replit-feedback"] {
+    display: none !important;
+  }
 }
